@@ -1,45 +1,41 @@
-# Maintainer: Parth
-pkgname=pico
-pkgver=0.2.0.r1.g3c7f25d
+# Maintainer: Parth <838notfound at gmail dot com>
+pkgname=pico-editor
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Pico editor clone with system clipboard sync and paged Escape commands"
 arch=('x86_64')
-url="https://pico-editor.org/"
+url="https://github.com/838notfound/pico"
 license=('GPL-3.0-or-later')
-depends=('ncurses' 'file' 'sh' 'zlib' 'wayland')
+depends=('glibc' 'ncurses' 'file' 'sh' 'wayland')
 optdepends=(
 	'wl-clipboard: Wayland system clipboard sync'
 	'xclip: X11 system clipboard sync'
 	'xsel: X11 system clipboard sync (fallback)'
 )
-makedepends=('git' 'groff' 'texinfo')
+makedepends=('git' 'groff' 'libx11' 'texinfo')
+conflicts=('pico')
 backup=('etc/picorc')
-
-pkgver() {
-	local ver
-	if ver=$(git -C "$startdir" describe --long --tags 2>/dev/null); then
-		printf '%s\n' "$ver" | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
-	elif git -C "$startdir" rev-parse --verify HEAD >/dev/null 2>&1; then
-		printf '0.2.0.r%s.g%s\n' "$(git -C "$startdir" rev-list --count HEAD)" "$(git -C "$startdir" rev-parse --short HEAD)"
-	else
-		echo "0.2.0"
-	fi
-}
+_gnulib_commit=d89ea630c1318a1a595aa3aff169586f4e626274
+source=(
+	"$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+	"git+https://git.savannah.gnu.org/git/gnulib.git#commit=$_gnulib_commit"
+)
+sha256sums=(
+	'UPDATE_AFTER_PUSHING_TAG_V0.2.0'
+	'SKIP'
+)
 
 prepare() {
-	rm -rf "$srcdir/$pkgname"
-	cp -a "$startdir/pico" "$srcdir/$pkgname"
-	cd "$srcdir/$pkgname"
-	if [ -f Makefile ]; then
-		make distclean
-	fi
+	cd "$srcdir/pico-$pkgver/pico"
+	rm -rf gnulib
+	ln -s "$srcdir/gnulib" gnulib
 	if [ ! -x configure ]; then
 		./autogen.sh
 	fi
 }
 
 build() {
-	cd "$srcdir/$pkgname"
+	cd "$srcdir/pico-$pkgver/pico"
 	./configure \
 		--prefix=/usr \
 		--sysconfdir=/etc \
@@ -48,7 +44,7 @@ build() {
 }
 
 package() {
-	cd "$srcdir/$pkgname"
+	cd "$srcdir/pico-$pkgver/pico"
 	make DESTDIR="$pkgdir" install
 	install -Dm644 doc/sample.picorc "$pkgdir/etc/picorc"
 }
