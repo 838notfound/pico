@@ -18,12 +18,10 @@ backup=('etc/picorc')
 _gnulib_commit=d89ea630c1318a1a595aa3aff169586f4e626274
 source=(
 	"$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
-	"git+https://git.savannah.gnu.org/git/gnulib.git#commit=$_gnulib_commit"
+	"git+https://github.com/coreutils/gnulib.git#commit=$_gnulib_commit"
 )
-sha256sums=(
-	'UPDATE_AFTER_PUSHING_TAG_V0.2.0'
-	'SKIP'
-)
+sha256sums=('1c611ae157d7abb2c048f76493ee1083cad6e9f09b9cae68e9bbdc6019441839'
+            'd0137624908373d4deaabcfaae4d241de8a99a9fab4aabd9734b4945dc94a98b')
 
 prepare() {
 	cd "$srcdir/pico-$pkgver/pico"
