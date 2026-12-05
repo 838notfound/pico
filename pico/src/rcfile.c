@@ -27,15 +27,18 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <glob.h>
 #include <string.h>
 #include <unistd.h>
 
 #ifndef RCFILE_NAME
 #define HOME_RC_NAME  ".picorc"
-#define RCFILE_NAME  "picorc"
+#define RCFILE_NAME   "picorc"
+#define CONF_NAME     "pico.conf"
 #else
 #define HOME_RC_NAME  RCFILE_NAME
+#define CONF_NAME     RCFILE_NAME
 #endif
 
 /* Array of option names, ordered alphabetically for binary search. */
@@ -1463,7 +1466,8 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 		bool drop_open = FALSE;
 #endif
 		int set = 0;
-		int index;
+		bool have_option = FALSE;
+		int index = -1;
 
 		lineno++;
 
@@ -1591,7 +1595,58 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 			parse_binding(ptr, TRUE);
 		else if (strcmp(keyword, "unbind") == 0)
 			parse_binding(ptr, FALSE);
-		else if (intros_only)
+		else if (!just_syntax && !opensyntax &&
+					(strchr(keyword, '=') != NULL || *ptr == '=')) {
+			char *eq = strchr(keyword, '=');
+
+			if (eq != NULL) {
+				*eq = '\0';
+				option = keyword;
+				if (*(eq + 1) != '\0')
+					ptr = eq + 1;
+			} else {
+				option = keyword;
+				ptr++;
+				while (isblank((unsigned char)*ptr))
+					ptr++;
+			}
+
+			index = find_index_of(option);
+			if (index < 0) {
+				jot_error(N_("Unknown option: %s"), option);
+				continue;
+			}
+
+			if (*ptr == '\0') {
+				jot_error(N_("Option '%s' requires an argument"), option);
+				continue;
+			}
+
+			if (rcopts[index].flag && rcopts[index].flag < _FENCE_) {
+				char *val = ptr;
+
+				if (*val == '"') {
+					val++;
+					if (parse_argument(ptr) == NULL)
+						continue;
+				} else
+					parse_next_word(ptr);
+
+				if (mbstrcasecmp(val, "true") == 0 || mbstrcasecmp(val, "yes") == 0 ||
+							mbstrcasecmp(val, "on") == 0 || strcmp(val, "1") == 0)
+					set = 1;
+				else if (mbstrcasecmp(val, "false") == 0 || mbstrcasecmp(val, "no") == 0 ||
+							mbstrcasecmp(val, "off") == 0 || strcmp(val, "0") == 0)
+					set = -1;
+				else {
+					jot_error(N_("Invalid value '%s' for '%s'"), val, option);
+					continue;
+				}
+			} else
+				set = 1;
+
+			have_option = TRUE;
+		} else if (intros_only)
 			jot_error(N_("Command '%s' not understood"), keyword);
 
 #ifdef ENABLE_COLOR
@@ -1603,19 +1658,21 @@ void parse_rcfile(FILE *rcstream, bool just_syntax, bool intros_only)
 
 		check_for_nonempty_syntax();
 
-		if (*ptr == '\0') {
-			jot_error(N_("Missing option"));
-			continue;
-		}
+		if (!have_option) {
+			if (*ptr == '\0') {
+				jot_error(N_("Missing option"));
+				continue;
+			}
 
-		option = ptr;
-		ptr = parse_next_word(ptr);
+			option = ptr;
+			ptr = parse_next_word(ptr);
 
-		index = find_index_of(option);
+			index = find_index_of(option);
 
-		if (index < 0) {
-			jot_error(N_("Unknown option: %s"), option);
-			continue;
+			if (index < 0) {
+				jot_error(N_("Unknown option: %s"), option);
+				continue;
+			}
 		}
 
 		/* If the option has a flag, set it or unset it, as requested. */
@@ -1751,10 +1808,63 @@ void parse_one_picorc(void)
 		jot_error(N_("Error reading %s: %s"), picorc, strerror(errno));
 }
 
+/* Create a commented starter ~/.config/pico/pico.conf when no user config exists. */
+static void create_default_conf(const char *xdgconfdir)
+{
+	static const char template[] =
+		"# Pico configuration file (~/.config/pico/pico.conf)\n"
+		"# Supports both 'option = value' and 'set/unset option' directives.\n\n"
+		"# Show line numbers on the left (disabled by default)\n"
+		"# linenumbers = true\n\n"
+		"# Wrapping and indentation\n"
+		"# softwrap = true\n"
+		"# atblanks = true\n"
+		"# autoindent = true\n"
+		"# tabsize = 4\n"
+		"# tabstospaces = true\n\n"
+		"# Input and interface\n"
+		"# mouse = true\n"
+		"# smarthome = true\n"
+		"# zero = false\n"
+		"# nohelp = false\n";
+	char *confdir = NULL;
+	char *confpath = NULL;
+
+	if (xdgconfdir != NULL && *xdgconfdir != '\0')
+		confdir = concatenate(xdgconfdir, "/pico");
+	else if (homedir != NULL && *homedir != '\0') {
+		char *dotconfig = concatenate(homedir, "/.config");
+		mkdir(dotconfig, 0755);
+		free(dotconfig);
+		confdir = concatenate(homedir, "/.config/pico");
+	} else
+		return;
+
+	mkdir(confdir, 0755);
+	confpath = concatenate(confdir, "/" CONF_NAME);
+
+	int fd = open(confpath, O_WRONLY | O_CREAT | O_EXCL, 0644);
+	if (fd >= 0) {
+		size_t total = sizeof(template) - 1;
+		size_t written = 0;
+
+		while (written < total) {
+			ssize_t n = write(fd, template + written, total - written);
+			if (n <= 0)
+				break;
+			written += (size_t)n;
+		}
+		close(fd);
+	}
+
+	free(confpath);
+	free(confdir);
+}
+
 /* Return TRUE when path-plus-name denotes a readable, normal file. */
 bool have_picorc(const char *path, const char *name)
 {
-	if (path == NULL)
+	if (path == NULL || *path == '\0')
 		return FALSE;
 
 	free(picorc);
@@ -1763,8 +1873,8 @@ bool have_picorc(const char *path, const char *name)
 	return is_good_file(picorc);
 }
 
-/* Process the picorc file that was specified on the command line (if any),
- * and otherwise the system-wide rcfile followed by the user's rcfile. */
+/* Process the picorc/pico.conf file that was specified on the command line (if any),
+ * and otherwise the system-wide config followed by the user's config. */
 void do_rcfiles(void)
 {
 	if (custom_picorc) {
@@ -1776,20 +1886,25 @@ void do_rcfiles(void)
 	} else {
 		const char *xdgconfdir;
 
-		if (have_picorc(SYSCONFDIR, "/picorc"))
+		if (have_picorc(SYSCONFDIR, "/" CONF_NAME) ||
+					have_picorc(SYSCONFDIR, "/picorc"))
 			parse_one_picorc();
 
 		get_homedir();
 		xdgconfdir = getenv("XDG_CONFIG_HOME");
 
-		/* Now try to find a picorc file in the user's home directory or in the
-		 * XDG configuration directories, and process the first one found. */
-		if (have_picorc(homedir, "/" HOME_RC_NAME) ||
+		/* Now try to find pico.conf or a picorc file in XDG config or home,
+		 * and process the first one found. */
+		if (have_picorc(xdgconfdir, "/pico/" CONF_NAME) ||
+					have_picorc(homedir, "/.config/pico/" CONF_NAME) ||
+					have_picorc(homedir, "/" HOME_RC_NAME) ||
 					have_picorc(xdgconfdir, "/pico/" RCFILE_NAME) ||
 					have_picorc(homedir, "/.config/pico/" RCFILE_NAME))
 			parse_one_picorc();
 		else if (homedir == NULL && xdgconfdir == NULL)
 			jot_error(N_("I can't find my home directory!  Wah!"));
+		else if (!ISSET(RESTRICTED))
+			create_default_conf(xdgconfdir);
 	}
 
 	check_vitals_mapped();

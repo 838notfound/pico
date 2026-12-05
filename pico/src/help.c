@@ -184,17 +184,17 @@ void help_init(void)
 #endif
 	} else {
 		htx[0] = N_("pico Help\n\n "
-				"The top bar displays the pico version, the centered filename "
-				"(or \"Empty Buffer\"), and whether the buffer is modified.  "
-				"The status line above the bottom two shortcut bars shows "
-				"prompts and messages.\n\n ");
+				"pico runs in full-screen barless mode by default.  Configure options "
+				"such as left line numbers in ~/.config/pico/pico.conf "
+				"(e.g. 'linenumbers = true' or 'set linenumbers').\n\n ");
 		htx[1] = N_("Direct shortcuts ('^' = Ctrl, 'M-' = Alt, 'Sh-' = Shift) are "
 				"reserved for core actions and essential text editing and "
 				"navigation (arrows, Home/End, PgUp/PgDn, Backspace/Delete, "
 				"and Shift/Ctrl modifiers for selection and word/line moves).\n\n ");
-		htx[2] = N_("For all other features, press Esc and then press a single "
-				"command key immediately (no Enter needed), or press 1-4 to switch "
-				"to a sub-page first (0/Backspace goes back, Esc cancels).\n\n"
+		htx[2] = N_("For all other features, press Esc to open the command bar "
+				"(right arrow on the bottom line) and press a single command key "
+				"immediately (no Enter needed), or press 1-4 for a sub-page "
+				"(0/Backspace goes back, Esc cancels).\n\n"
 				"Direct Keyboard Shortcuts:\n\n");
 	}
 

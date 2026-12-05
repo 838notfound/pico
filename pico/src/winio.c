@@ -31,7 +31,7 @@
 #include <wchar.h>
 #endif
 
-#define BRANDING  "pico v0.2.0"
+#define BRANDING  "pico v0.2.1"
 
 static int *key_buffer = NULL;
 		/* A buffer for the keystrokes that haven't been handled yet. */

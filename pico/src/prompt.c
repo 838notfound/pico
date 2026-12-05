@@ -641,8 +641,13 @@ int do_prompt(int menu, const char *provided, linestruct **history_list,
 	else if (function == do_enter)
 		retval = (*answer == '\0') ? -2 : 0;
 
-	if (lastmessage == VACUUM)
+	if (lastmessage == VACUUM) {
 		wipe_statusbar();
+		if (ISSET(ZERO) || LINES == 1) {
+			wredrawln(midwin, editwinrows - 1, 1);
+			wnoutrefresh(midwin);
+		}
+	}
 
 #ifdef ENABLE_TABCOMP
 	/* If possible filename completions are still listed, clear them off. */
@@ -813,6 +818,12 @@ int ask_user(bool withall, const char *question)
 #endif
 		else
 			beep();
+	}
+
+	if (ISSET(ZERO) || LINES == 1) {
+		blank_statusbar();
+		wredrawln(midwin, editwinrows - 1, 1);
+		wnoutrefresh(midwin);
 	}
 
 	return choice;

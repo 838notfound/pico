@@ -736,59 +736,25 @@ const cmdentry *get_command_table(size_t *count)
 	return command_table;
 }
 
-/* Draw the prompt bar and single-key command hints for the given page. */
-static void draw_command_page(int page, const char *header)
+/* Draw the clean command bar on row 0 with a plain right arrow (no background). */
+static void draw_command_page(int page, const char *notice)
 {
-	wattron(footwin, interface_color_pair[PROMPT_BAR]);
-	mvwprintw(footwin, 0, 0, "%*s", COLS, " ");
-	mvwaddnstr(footwin, 0, 0, header, actual_x(header, COLS - 1));
-	wattroff(footwin, interface_color_pair[PROMPT_BAR]);
+	const char *arrow = using_utf8 ? "\xE2\x86\x92 " : "> ";
+	int cursor_col = 2;
 
-	if (!ISSET(NO_HELP) && LINES >= (ISSET(ZERO) ? 3 : ISSET(MINIBAR) ? 4 : 5)) {
-		blank_bottombars();
+	wattrset(footwin, A_NORMAL);
+	blank_statusbar();
+	wmove(footwin, 0, 0);
+	waddstr(footwin, arrow);
 
-		int row = 1;
-		int col = 0;
-		size_t count = sizeof(command_table) / sizeof(command_table[0]);
+	if (page > 0) {
+		wprintw(footwin, "%d ", page);
+		cursor_col = 4;
+	}
 
-		for (size_t i = 0; i < count; i++) {
-			if (command_table[i].page != page)
-				continue;
-			/* '?' is shown in the header bar on the Main page to save bottom space. */
-			if (page == 0 && command_table[i].key == '?')
-				continue;
-
-			const char *label = command_table[i].short_label;
-			int item_w = 1 + 1 + (int)strlen(label);
-			int sep = (col > 0) ? 2 : 0;
-
-			if (col + sep + item_w > COLS) {
-				if (row == 1) {
-					row = 2;
-					col = 0;
-					sep = 0;
-				} else {
-					break;
-				}
-			}
-
-			if (col + item_w > COLS)
-				continue;
-
-			col += sep;
-			wmove(footwin, row, col);
-
-			char keybuf[2] = { command_table[i].key, '\0' };
-			wattron(footwin, interface_color_pair[KEY_COMBO]);
-			waddstr(footwin, keybuf);
-			wattroff(footwin, interface_color_pair[KEY_COMBO]);
-			waddch(footwin, ' ');
-			wattron(footwin, interface_color_pair[FUNCTION_TAG]);
-			waddstr(footwin, label);
-			wattroff(footwin, interface_color_pair[FUNCTION_TAG]);
-
-			col += item_w;
-		}
+	if (notice != NULL && COLS > cursor_col + 1) {
+		waddnstr(footwin, notice, actual_x(notice, COLS - cursor_col - 1));
+		wmove(footwin, 0, cursor_col);
 	}
 
 	wrefresh(footwin);
@@ -797,25 +763,17 @@ static void draw_command_page(int page, const char *header)
 /* Open the single-keypress Escape command menu (no Return needed). */
 void do_command_menu(void)
 {
-	static const char *const page_headers[] = {
-		N_("Esc Command [Main]: 1 Edit  2 Tools  3 Nav  4 Toggles  |  ? Help  Esc Cancel"),
-		N_("Esc [1: Edit/Macros]: 0/Bsp Back  2 Tools  3 Nav  4 Toggles  Esc Cancel"),
-		N_("Esc [2: Tools/Buffers]: 0/Bsp Back  1 Edit  3 Nav  4 Toggles  Esc Cancel"),
-		N_("Esc [3: Nav/View]: 0/Bsp Back  1 Edit  2 Tools  4 Toggles  Esc Cancel"),
-		N_("Esc [4: Toggles]: 0/Bsp Back  1 Edit  2 Tools  3 Nav  Esc Cancel"),
-	};
-
 	int page = 0;
-	char notice_buf[160];
-	const char *header = _(page_headers[0]);
+	char notice_buf[32];
+	const char *notice = NULL;
 	const cmdentry *match = NULL;
 
 	currmenu = MCOMMAND;
 
 	while (TRUE) {
-		draw_command_page(page, header);
+		draw_command_page(page, notice);
 
-		int kbinput = get_kbinput(footwin, FALSE);
+		int kbinput = get_kbinput(footwin, VISIBLE);
 
 #ifndef PICO_TINY
 		if (kbinput == THE_WINDOW_RESIZED) {
@@ -832,6 +790,10 @@ void do_command_menu(void)
 		if (kbinput == COMMAND_KEY || func_from_key(kbinput) == do_cancel) {
 			currmenu = MMAIN;
 			wipe_statusbar();
+			if (ISSET(ZERO) || LINES == 1) {
+				wredrawln(midwin, editwinrows - 1, 1);
+				wnoutrefresh(midwin);
+			}
 			bottombars(MMAIN);
 			return;
 		}
@@ -839,13 +801,13 @@ void do_command_menu(void)
 		if (page > 0 && (kbinput == KEY_BACKSPACE || kbinput == '\b' ||
 					kbinput == DEL_CODE || kbinput == '0')) {
 			page = 0;
-			header = _(page_headers[0]);
+			notice = NULL;
 			continue;
 		}
 
 		if (!meta_key && '1' <= kbinput && kbinput <= '4') {
 			page = kbinput - '0';
-			header = _(page_headers[page]);
+			notice = NULL;
 			continue;
 		}
 
@@ -864,17 +826,19 @@ void do_command_menu(void)
 			if (match != NULL)
 				break;
 
-			snprintf(notice_buf, sizeof(notice_buf),
-					_("Unknown key '%c' -- press a listed key, 1-4 for pages, or Esc to cancel"),
-					(char)kbinput);
-			header = notice_buf;
+			snprintf(notice_buf, sizeof(notice_buf), "?%c", (char)kbinput);
+			notice = notice_buf;
 		} else {
-			header = _(page_headers[page]);
+			notice = NULL;
 		}
 	}
 
 	currmenu = MMAIN;
 	wipe_statusbar();
+	if (ISSET(ZERO) || LINES == 1) {
+		wredrawln(midwin, editwinrows - 1, 1);
+		wnoutrefresh(midwin);
+	}
 
 	if (ISSET(RESTRICTED) && match->restricted_forbidden) {
 		bottombars(MMAIN);

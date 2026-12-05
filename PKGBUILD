@@ -1,6 +1,6 @@
 # Maintainer: Parth <838notfound at gmail dot com>
 pkgname=pico-editor
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="Pico editor clone with system clipboard sync and paged Escape commands"
 arch=('x86_64')

@@ -651,7 +651,7 @@ void usage(void)
  * information, and the configuration options this pico was compiled with. */
 void version(void)
 {
-	printf(" pico, version 0.2.0\n");
+	printf(" pico, version 0.2.1\n");
 #ifndef PICO_TINY
 	/* TRANSLATORS: The %s is the year of the latest release. */
 	printf(_(" (C) %s the Free Software Foundation and various contributors\n"), "2026");
@@ -2196,6 +2196,13 @@ int main(int argc, char **argv)
 		unsigned flags_cmdline[sizeof(flags) / sizeof(flags[0])];
 		memcpy(flags_cmdline, flags, sizeof(flags_cmdline));
 
+		/* Default to a barless full-screen interface (no top/bottom bars)
+		 * unless overridden in pico.conf / picorc. */
+#ifndef PICO_TINY
+		SET(ZERO);
+#endif
+		SET(NO_HELP);
+
 		/* Clear the string options, to not overwrite the specified ones. */
 #ifndef PICO_TINY
 		backup_dir = NULL;
@@ -2259,7 +2266,17 @@ int main(int argc, char **argv)
 		/* Simply OR the boolean flags from rcfile and command line. */
 		for (size_t i = 0; i < sizeof(flags) / sizeof(flags[0]); i++)
 			flags[i] |= flags_cmdline[i];
+	} else {
+#ifndef PICO_TINY
+		SET(ZERO);
+#endif
+		SET(NO_HELP);
 	}
+#else
+#ifndef PICO_TINY
+	SET(ZERO);
+#endif
+	SET(NO_HELP);
 #endif /* ENABLE_PICORC */
 
 #ifdef ENABLE_WRAPPING
