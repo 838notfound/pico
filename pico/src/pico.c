@@ -651,7 +651,7 @@ void usage(void)
  * information, and the configuration options this pico was compiled with. */
 void version(void)
 {
-	printf(" pico, version 0.2.1\n");
+	printf(" pico, version 0.3.0\n");
 #ifndef PICO_TINY
 	/* TRANSLATORS: The %s is the year of the latest release. */
 	printf(_(" (C) %s the Free Software Foundation and various contributors\n"), "2026");
@@ -2421,7 +2421,8 @@ int main(int argc, char **argv)
 #endif
 	{
 		interface_color_pair[TITLE_BAR] = hilite_attribute;
-		interface_color_pair[LINE_NUMBER] = hilite_attribute;
+		interface_color_pair[ACCENT_COLOR] = A_BOLD;
+		interface_color_pair[LINE_NUMBER] = A_NORMAL;
 		interface_color_pair[GUIDE_STRIPE] = A_REVERSE;
 		interface_color_pair[SCROLL_BAR] = A_NORMAL;
 		interface_color_pair[SELECTED_TEXT] = hilite_attribute;

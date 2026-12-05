@@ -39,6 +39,7 @@ void set_interface_colorpairs(void)
 	/* Ask ncurses to allow -1 to mean "default color". */
 	defaults_allowed = (use_default_colors() == OK);
 #endif
+	short default_bg = defaults_allowed ? THE_DEFAULT : COLOR_BLACK;
 
 	/* Initialize the color pairs for pico's interface elements. */
 	for (size_t index = 0; index < NUMBER_OF_ELEMENTS; index++) {
@@ -51,13 +52,23 @@ void set_interface_colorpairs(void)
 				if (combo->bg == THE_DEFAULT)
 					combo->bg = COLOR_BLACK;
 			}
+			/* Accent color applies to foreground text only (never a background fill). */
+			if (index == ACCENT_COLOR)
+				combo->bg = default_bg;
 			init_pair(index + 1, combo->fg, combo->bg);
 			interface_color_pair[index] = COLOR_PAIR(index + 1) | combo->attributes;
-			rescind_colors = FALSE;
+			if (index != ACCENT_COLOR)
+				rescind_colors = FALSE;
 		} else {
 			if (index == FUNCTION_TAG || index == SCROLL_BAR)
 				interface_color_pair[index] = A_NORMAL;
-			else if (index == GUIDE_STRIPE)
+			else if (index == ACCENT_COLOR) {
+				init_pair(index + 1, COLOR_CYAN, default_bg);
+				interface_color_pair[index] = COLOR_PAIR(index + 1);
+			} else if (index == LINE_NUMBER) {
+				/* Line numbers inherit the accent foreground with no background fill. */
+				interface_color_pair[index] = interface_color_pair[ACCENT_COLOR];
+			} else if (index == GUIDE_STRIPE)
 				interface_color_pair[index] = A_REVERSE;
 			else if (index == SPOTLIGHTED) {
 				init_pair(index + 1, COLOR_BLACK, COLOR_YELLOW + ((COLORS > 15) ? 8 : 0));
@@ -75,6 +86,8 @@ void set_interface_colorpairs(void)
 	}
 
 	if (rescind_colors) {
+		interface_color_pair[ACCENT_COLOR] = A_BOLD;
+		interface_color_pair[LINE_NUMBER] = A_NORMAL;
 		interface_color_pair[SPOTLIGHTED] = A_REVERSE;
 		interface_color_pair[ERROR_MESSAGE] = A_REVERSE;
 	}
@@ -151,6 +164,12 @@ void find_and_prime_applicable_syntax(void)
 		for (sntx = syntaxes; sntx != NULL; sntx = sntx->next)
 			if (strcmp(sntx->name, syntaxstr) == 0)
 				break;
+
+		if (sntx == NULL && inhelp && strcmp(syntaxstr, "picohelp") == 0) {
+			for (sntx = syntaxes; sntx != NULL; sntx = sntx->next)
+				if (strcmp(sntx->name, "nanohelp") == 0)
+					break;
+		}
 
 		if (sntx == NULL && !inhelp)
 			statusline(ALERT, _("Unknown syntax name: %s"), syntaxstr);

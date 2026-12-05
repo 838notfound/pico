@@ -43,6 +43,10 @@
 
 /* Array of option names, ordered alphabetically for binary search. */
 static const rcoption rcopts[] = {
+#ifdef ENABLE_COLOR
+	{"accent", ACCENT_COLOR + _FENCE_},
+	{"accentcolor", ACCENT_COLOR + _FENCE_},
+#endif
 #ifndef PICO_TINY
 	{"afterends", AFTER_ENDS},
 	{"allow_insecure_backup", INSECURE_BACKUP},
@@ -1112,16 +1116,24 @@ short color_to_short(const char *colorname, bool *vivid, bool *thick)
 		*thick = FALSE;
 	}
 
-	if (colorname[0] == '#' && strlen(colorname) == 4) {
+	if (colorname[0] == '#' && (strlen(colorname) == 4 || strlen(colorname) == 7)) {
 		unsigned short r, g, b;
+		int consumed = 0;
 
 		if (*vivid) {
 			jot_error(N_("Color '%s' takes no prefix"), colorname);
 			return BAD_COLOR;
 		}
 
-		if (sscanf(colorname, "#%1hX%1hX%1hX", &r, &g, &b) == 3)
+		if (strlen(colorname) == 4 &&
+					sscanf(colorname, "#%1hx%1hx%1hx%n", &r, &g, &b, &consumed) == 3 &&
+					consumed == 4)
 			return closest_index_color(r, g, b);
+
+		if (strlen(colorname) == 7 &&
+					sscanf(colorname, "#%2hx%2hx%2hx%n", &r, &g, &b, &consumed) == 3 &&
+					consumed == 7)
+			return closest_index_color(r >> 4, g >> 4, b >> 4);
 	}
 
 	for (int index = 0; index < COLORCOUNT; index++)
@@ -1813,7 +1825,11 @@ static void create_default_conf(const char *xdgconfdir)
 {
 	static const char template[] =
 		"# Pico configuration file (~/.config/pico/pico.conf)\n"
-		"# Supports both 'option = value' and 'set/unset option' directives.\n\n"
+		"# Supports both 'option = value' and 'set/unset option' directives.\n"
+		"# Syntax highlighting is enabled by default using /usr/share/nano/*.nanorc.\n\n"
+		"# Accent foreground color for line numbers and Escape arrow (no background fill)\n"
+		"# Supports named colors (cyan, green, yellow, brightblue, ...) or hex (#5fd7ff, #89b4fa)\n"
+		"# accent = cyan\n\n"
 		"# Show line numbers on the left (disabled by default)\n"
 		"# linenumbers = true\n\n"
 		"# Wrapping and indentation\n"
@@ -1873,8 +1889,39 @@ bool have_picorc(const char *path, const char *name)
 	return is_good_file(picorc);
 }
 
+#ifdef ENABLE_COLOR
+/* Load pre-packaged syntax definitions from /usr/share/nano/ by default
+ * (falling back to PKGDATADIR only if no .nanorc files were found). */
+static void load_default_syntaxes(void)
+{
+	static const char *const patterns[] = {
+		"/usr/share/nano/*.nanorc",
+		"/usr/share/nano/extra/*.nanorc",
+		PKGDATADIR "/*.picorc"
+	};
+	bool loaded = FALSE;
+
+	for (size_t p = 0; p < sizeof(patterns) / sizeof(patterns[0]); p++) {
+		glob_t files;
+
+		if (p == 2 && loaded)
+			break;
+
+		if (glob(patterns[p], 0, NULL, &files) == 0) {
+			for (size_t i = 0; i < files.gl_pathc; i++) {
+				parse_one_include(files.gl_pathv[i], NULL);
+				loaded = TRUE;
+			}
+			globfree(&files);
+		}
+	}
+
+	check_for_nonempty_syntax();
+}
+#endif
+
 /* Process the picorc/pico.conf file that was specified on the command line (if any),
- * and otherwise the system-wide config followed by the user's config. */
+ * and otherwise load default syntaxes, system config, and the user's config. */
 void do_rcfiles(void)
 {
 	if (custom_picorc) {
@@ -1885,6 +1932,10 @@ void do_rcfiles(void)
 			parse_one_picorc();
 	} else {
 		const char *xdgconfdir;
+
+#ifdef ENABLE_COLOR
+		load_default_syntaxes();
+#endif
 
 		if (have_picorc(SYSCONFDIR, "/" CONF_NAME) ||
 					have_picorc(SYSCONFDIR, "/picorc"))

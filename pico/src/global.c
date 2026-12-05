@@ -594,137 +594,209 @@ void toggle_numbers(void)
 
 static const cmdentry command_table[] = {
 	/* Main page (page 0): Esc + <key> */
-	{ 0, '?', "Help", N_("Main: Esc + key"), N_("Show help screen"), do_help, 0, FALSE },
-	{ 0, 'f', "Find", N_("Main: Esc + key"), N_("Find text (search forward)"), do_search_forward, 0, FALSE },
-	{ 0, 'b', "Back", N_("Main: Esc + key"), N_("Find text backward"), do_search_backward, 0, FALSE },
-	{ 0, 'n', "Next", N_("Main: Esc + key"), N_("Find next occurrence"), do_findnext, 0, FALSE },
-	{ 0, 'p', "Prev", N_("Main: Esc + key"), N_("Find previous occurrence"), do_findprevious, 0, FALSE },
-	{ 0, 'h', "Repl", N_("Main: Esc + key"), N_("Search and replace text"), do_replace, 0, FALSE },
-	{ 0, 'g', "GoLn", N_("Main: Esc + key"), N_("Go to line and column number"), do_gotolinecolumn, 0, FALSE },
-	{ 0, 'r', "Read", N_("Main: Esc + key"), N_("Read / insert file into buffer"), do_insertfile, 0, TRUE },
-	{ 0, 'w', "Write", N_("Main: Esc + key"), N_("Write out (Save As / prompt)"), do_writeout, 0, FALSE },
-	{ 0, 's', "Save", N_("Main: Esc + key"), N_("Save file immediately (without prompt)"), do_savefile, 0, FALSE },
-	{ 0, 'q', "Quit", N_("Main: Esc + key"), N_("Quit / close buffer"), do_exit, 0, FALSE },
-	{ 0, 'x', "Cut", N_("Main: Esc + key"), N_("Cut line or selection to clipboard"), cut_text, 0, FALSE },
-	{ 0, 'c', "Copy", N_("Main: Esc + key"), N_("Copy line or selection to clipboard"), copy_text, 0, FALSE },
-	{ 0, 'v', "Paste", N_("Main: Esc + key"), N_("Paste from clipboard"), paste_text, 0, FALSE },
+	{ 0, '?', "Help", N_("Main: Esc + key"), N_("Open searchable command help table"),
+		"help commands manual search reference docs", do_help, 0, FALSE },
+	{ 0, 'f', "Find", N_("Main: Esc + key"), N_("Find text forward"),
+		"find search lookup grep whereis forward pattern", do_search_forward, 0, FALSE },
+	{ 0, 'b', "Back", N_("Main: Esc + key"), N_("Find text backward"),
+		"find search backward reverse previous pattern", do_search_backward, 0, FALSE },
+	{ 0, 'n', "Next", N_("Main: Esc + key"), N_("Find next search match"),
+		"next repeat again match search forward", do_findnext, 0, FALSE },
+	{ 0, 'p', "Prev", N_("Main: Esc + key"), N_("Find previous search match"),
+		"previous prev repeat back match search", do_findprevious, 0, FALSE },
+	{ 0, 'h', "Repl", N_("Main: Esc + key"), N_("Search and replace text"),
+		"replace substitute swap rename change search", do_replace, 0, FALSE },
+	{ 0, 'g', "GoLn", N_("Main: Esc + key"), N_("Go to line and column number"),
+		"goto jump line column row position offset", do_gotolinecolumn, 0, FALSE },
+	{ 0, 'r', "Read", N_("Main: Esc + key"), N_("Read / insert file into buffer"),
+		"read insert open load include file", do_insertfile, 0, TRUE },
+	{ 0, 'w', "Write", N_("Main: Esc + key"), N_("Write out file (Save As / prompt)"),
+		"write writeout save saveas export rename file", do_writeout, 0, FALSE },
+	{ 0, 's', "Save", N_("Main: Esc + key"), N_("Save file immediately without prompt"),
+		"save write update flush quick disk file", do_savefile, 0, FALSE },
+	{ 0, 'q', "Quit", N_("Main: Esc + key"), N_("Quit pico / close buffer"),
+		"quit exit close leave bye end terminate", do_exit, 0, FALSE },
+	{ 0, 'x', "Cut", N_("Main: Esc + key"), N_("Cut line or selection to clipboard"),
+		"cut remove clip kill delete line selection", cut_text, 0, FALSE },
+	{ 0, 'c', "Copy", N_("Main: Esc + key"), N_("Copy line or selection to clipboard"),
+		"copy yank clipboard duplicate clone selection", copy_text, 0, FALSE },
+	{ 0, 'v', "Paste", N_("Main: Esc + key"), N_("Paste text from clipboard"),
+		"paste insert yank put clipboard", paste_text, 0, FALSE },
 #ifndef PICO_TINY
-	{ 0, 'm', "Mark", N_("Main: Esc + key"), N_("Toggle selection mark"), do_mark, 0, FALSE },
-	{ 0, 'u', "Undo", N_("Main: Esc + key"), N_("Undo last change"), do_undo, 0, FALSE },
-	{ 0, 'y', "Redo", N_("Main: Esc + key"), N_("Redo last undone change"), do_redo, 0, FALSE },
-	{ 0, 'z', "Zap", N_("Main: Esc + key"), N_("Zap (delete line/selection without clipboard)"), zap_text, 0, FALSE },
+	{ 0, 'm', "Mark", N_("Main: Esc + key"), N_("Toggle selection mark"),
+		"mark select selection highlight region visual", do_mark, 0, FALSE },
+	{ 0, 'u', "Undo", N_("Main: Esc + key"), N_("Undo last change"),
+		"undo revert back cancel edit history", do_undo, 0, FALSE },
+	{ 0, 'y', "Redo", N_("Main: Esc + key"), N_("Redo last undone change"),
+		"redo repeat forward history", do_redo, 0, FALSE },
+	{ 0, 'z', "Zap", N_("Main: Esc + key"), N_("Delete line or selection without clipboard"),
+		"zap delete erase discard line selection clear", zap_text, 0, FALSE },
 #endif
 #ifdef ENABLE_JUSTIFY
-	{ 0, 'j', "Just", N_("Main: Esc + key"), N_("Justify current paragraph"), do_justify, 0, FALSE },
+	{ 0, 'j', "Just", N_("Main: Esc + key"), N_("Justify current paragraph"),
+		"justify wrap format align paragraph text", do_justify, 0, FALSE },
 #endif
 #ifdef ENABLE_COMMENT
-	{ 0, '/', "Cmnt", N_("Main: Esc + key"), N_("Comment / uncomment line(s)"), do_comment, 0, FALSE },
+	{ 0, '/', "Cmnt", N_("Main: Esc + key"), N_("Comment or uncomment line(s)"),
+		"comment uncomment toggle prefix hash slash", do_comment, 0, FALSE },
 #endif
 #ifndef PICO_TINY
-	{ 0, 'e', "Exec", N_("Main: Esc + key"), N_("Execute external command or pipe"), do_execute, 0, TRUE },
+	{ 0, 'e', "Exec", N_("Main: Esc + key"), N_("Execute external shell command or pipe"),
+		"execute shell run external command pipe filter", do_execute, 0, TRUE },
 #endif
-	{ 0, 'l', "Loc", N_("Main: Esc + key"), N_("Show cursor line/column/char location"), report_cursor_position, 0, FALSE },
+	{ 0, 'l', "Loc", N_("Main: Esc + key"), N_("Show cursor line/column/char location"),
+		"location cursor position info line col byte hex", report_cursor_position, 0, FALSE },
 
 	/* Page 1: Esc -> 1 -> <key> (Editing & Macros) */
 #ifndef PICO_TINY
-	{ 1, 'i', "Indent", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Indent current or marked lines"), do_indent, 0, FALSE },
-	{ 1, 'u', "Unind", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Unindent current or marked lines"), do_unindent, 0, FALSE },
+	{ 1, 'i', "Indent", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Indent current or marked lines"),
+		"indent tab shift right margin align", do_indent, 0, FALSE },
+	{ 1, 'u', "Unind", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Unindent current or marked lines"),
+		"unindent dedent outdent shift left tab", do_unindent, 0, FALSE },
 #endif
 #ifdef ENABLE_COMMENT
-	{ 1, 'c', "Cmnt", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Comment / uncomment line(s)"), do_comment, 0, FALSE },
+	{ 1, 'c', "Cmnt", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Comment or uncomment line(s)"),
+		"comment uncomment toggle line", do_comment, 0, FALSE },
 #endif
 #ifdef ENABLE_JUSTIFY
-	{ 1, 'j', "FullJust", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Full justify entire file"), do_full_justify, 0, FALSE },
+	{ 1, 'j', "FullJust", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Full justify entire file"),
+		"full justify align format document all", do_full_justify, 0, FALSE },
 #endif
 #ifndef PICO_TINY
-	{ 1, 'e', "CutEnd", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Cut from cursor to end of file"), cut_till_eof, 0, FALSE },
+	{ 1, 'e', "CutEnd", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Cut from cursor to end of file"),
+		"cut end eof bottom clear rest truncate", cut_till_eof, 0, FALSE },
 #endif
 #ifdef ENABLE_WORDCOMPLETION
-	{ 1, 'k', "WordCmp", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Complete current word"), complete_a_word, 0, FALSE },
+	{ 1, 'k', "WordCmp", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Complete current word"),
+		"complete autocomplete word suggestion", complete_a_word, 0, FALSE },
 #endif
 #ifndef PICO_TINY
-	{ 1, 'l', "ChopL", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Chop (delete) previous word"), chop_previous_word, 0, FALSE },
-	{ 1, 'r', "ChopR", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Chop (delete) next word"), chop_next_word, 0, FALSE },
+	{ 1, 'l', "ChopL", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Delete previous word"),
+		"chop delete kill word left back previous", chop_previous_word, 0, FALSE },
+	{ 1, 'r', "ChopR", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Delete next word"),
+		"chop delete kill word right next forward", chop_next_word, 0, FALSE },
 #endif
-	{ 1, 'v', "Verbtm", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Insert next keystroke verbatim"), do_verbatim_input, 0, FALSE },
+	{ 1, 'v', "Verbtm", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Insert next keystroke verbatim"),
+		"verbatim raw literal insert unicode escape char", do_verbatim_input, 0, FALSE },
 #ifndef PICO_TINY
-	{ 1, 'm', "RecMac", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Record / stop recording macro"), record_macro, 0, FALSE },
-	{ 1, 'p', "PlayMac", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Play last recorded macro"), run_macro, 0, FALSE },
+	{ 1, 'm', "RecMac", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Record / stop recording macro"),
+		"macro record start stop keystrokes", record_macro, 0, FALSE },
+	{ 1, 'p', "PlayMac", N_("Page 1 (Esc 1 + key): Editing & Macros"), N_("Play last recorded macro"),
+		"macro play replay run repeat", run_macro, 0, FALSE },
 #endif
 
 	/* Page 2: Esc -> 2 -> <key> (Tools, Anchors & Buffers) */
 #ifdef ENABLE_SPELLER
-	{ 2, 's', "Spell", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Run spell checker"), do_spell, 0, TRUE },
+	{ 2, 's', "Spell", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Run spell checker"),
+		"spell check dictionary typo words", do_spell, 0, TRUE },
 #endif
 #ifdef ENABLE_LINTER
-	{ 2, 'l', "Lint", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Run linter"), do_linter, 0, TRUE },
+	{ 2, 'l', "Lint", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Run external linter"),
+		"lint check syntax diagnostics errors", do_linter, 0, TRUE },
 #endif
 #ifdef ENABLE_FORMATTER
-	{ 2, 'f', "Format", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Run formatter"), do_formatter, 0, TRUE },
+	{ 2, 'f', "Format", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Run external code formatter"),
+		"format pretty beautify clean code style", do_formatter, 0, TRUE },
 #endif
 #ifndef PICO_TINY
-	{ 2, 'w', "Words", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Word, line, and character count"), count_lines_words_and_characters, 0, FALSE },
-	{ 2, 'a', "Anchor", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Place / remove anchor at line"), put_or_lift_anchor, 0, FALSE },
-	{ 2, 'p', "PrevAnc", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Jump to previous anchor"), to_prev_anchor, 0, FALSE },
-	{ 2, 'n', "NextAnc", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Jump to next anchor"), to_next_anchor, 0, FALSE },
+	{ 2, 'w', "Words", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Count words, lines, and characters"),
+		"word line character count wc stats", count_lines_words_and_characters, 0, FALSE },
+	{ 2, 'a', "Anchor", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Place or remove line anchor"),
+		"anchor bookmark pin mark line toggle", put_or_lift_anchor, 0, FALSE },
+	{ 2, 'p', "PrevAnc", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Jump to previous anchor"),
+		"anchor bookmark previous prev jump", to_prev_anchor, 0, FALSE },
+	{ 2, 'n', "NextAnc", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Jump to next anchor"),
+		"anchor bookmark next jump", to_next_anchor, 0, FALSE },
 #endif
 #ifdef ENABLE_MULTIBUFFER
-	{ 2, ',', "PrevBuf", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Switch to previous open buffer"), switch_to_prev_buffer, 0, FALSE },
-	{ 2, '.', "NextBuf", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Switch to next open buffer"), switch_to_next_buffer, 0, FALSE },
+	{ 2, ',', "PrevBuf", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Switch to previous open buffer"),
+		"buffer tab file previous prev switch", switch_to_prev_buffer, 0, FALSE },
+	{ 2, '.', "NextBuf", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Switch to next open buffer"),
+		"buffer tab file next switch", switch_to_next_buffer, 0, FALSE },
 #endif
 #ifndef PICO_TINY
-	{ 2, 'z', "Susp", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Suspend editor to shell"), do_suspend, 0, FALSE },
+	{ 2, 'z', "Susp", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Suspend editor to shell"),
+		"suspend background sleep shell fg bg", do_suspend, 0, FALSE },
 #endif
-	{ 2, 'r', "Refrsh", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Refresh (redraw) screen"), full_refresh, 0, FALSE },
+	{ 2, 'r', "Refrsh", N_("Page 2 (Esc 2 + key): Tools, Anchors & Buffers"), N_("Refresh and redraw screen"),
+		"refresh redraw repaint clear screen", full_refresh, 0, FALSE },
 
 	/* Page 3: Esc -> 3 -> <key> (Navigation & View) */
 #ifndef PICO_TINY
-	{ 3, 'm', "MatchBk", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to matching bracket"), do_find_bracket, 0, FALSE },
+	{ 3, 'm', "MatchBk", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to matching bracket"),
+		"match bracket brace paren jump find", do_find_bracket, 0, FALSE },
 #endif
-	{ 3, 'f', "FirstLn", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to first line of file"), to_first_line, 0, FALSE },
-	{ 3, 'l', "LastLn", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to last line of file"), to_last_line, 0, FALSE },
+	{ 3, 'f', "FirstLn", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to first line of file"),
+		"first top start beginning file line jump", to_first_line, 0, FALSE },
+	{ 3, 'l', "LastLn", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to last line of file"),
+		"last bottom end file line jump", to_last_line, 0, FALSE },
 #ifndef PICO_TINY
-	{ 3, 't', "TopRow", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to top row of viewport"), to_top_row, 0, FALSE },
-	{ 3, 'b', "BotRow", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to bottom row of viewport"), to_bottom_row, 0, FALSE },
-	{ 3, 'c', "Center", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Center cursor line on screen"), do_center, 0, FALSE },
-	{ 3, 'y', "Cycle", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Cycle cursor line (center/top/bottom)"), do_cycle, 0, FALSE },
+	{ 3, 't', "TopRow", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump cursor to top row of viewport"),
+		"top screen viewport row cursor jump", to_top_row, 0, FALSE },
+	{ 3, 'b', "BotRow", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump cursor to bottom row of viewport"),
+		"bottom screen viewport row cursor jump", to_bottom_row, 0, FALSE },
+	{ 3, 'c', "Center", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Center cursor line on screen"),
+		"center middle view scroll cursor", do_center, 0, FALSE },
+	{ 3, 'y', "Cycle", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Cycle line position (center/top/bottom)"),
+		"cycle view center top bottom scroll", do_cycle, 0, FALSE },
 #endif
 #ifdef ENABLE_JUSTIFY
-	{ 3, '(', "ParaBeg", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to start of paragraph"), to_para_begin, 0, FALSE },
-	{ 3, ')', "ParaEnd", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to end of paragraph"), to_para_end, 0, FALSE },
+	{ 3, '(', "ParaBeg", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to start of paragraph"),
+		"paragraph begin start jump", to_para_begin, 0, FALSE },
+	{ 3, ')', "ParaEnd", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to end of paragraph"),
+		"paragraph end jump", to_para_end, 0, FALSE },
 #endif
-	{ 3, '[', "PrevBlk", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to previous text block"), to_prev_block, 0, FALSE },
-	{ 3, ']', "NextBlk", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to next text block"), to_next_block, 0, FALSE },
+	{ 3, '[', "PrevBlk", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to previous text block"),
+		"block blank previous up jump", to_prev_block, 0, FALSE },
+	{ 3, ']', "NextBlk", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Jump to next text block"),
+		"block blank next down jump", to_next_block, 0, FALSE },
 #if !defined(PICO_TINY) || defined(ENABLE_HELP)
-	{ 3, 'u', "ViewUp", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport up one line"), do_scroll_up, 0, FALSE },
-	{ 3, 'd', "ViewDn", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport down one line"), do_scroll_down, 0, FALSE },
+	{ 3, 'u', "ViewUp", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport up one line"),
+		"scroll viewport up view line", do_scroll_up, 0, FALSE },
+	{ 3, 'd', "ViewDn", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport down one line"),
+		"scroll viewport down view line", do_scroll_down, 0, FALSE },
 #endif
 #ifndef PICO_TINY
-	{ 3, '<', "ViewL", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport left"), do_scroll_left, 0, FALSE },
-	{ 3, '>', "ViewR", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport right"), do_scroll_right, 0, FALSE },
+	{ 3, '<', "ViewL", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport left"),
+		"scroll viewport left horizontal pan", do_scroll_left, 0, FALSE },
+	{ 3, '>', "ViewR", N_("Page 3 (Esc 3 + key): Navigation & View"), N_("Scroll viewport right"),
+		"scroll viewport right horizontal pan", do_scroll_right, 0, FALSE },
 
 	/* Page 4: Esc -> 4 -> <key> (Toggles) */
 #ifdef ENABLE_LINENUMBERS
-	{ 4, 'n', "Numbers", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle line numbers"), NULL, LINE_NUMBERS, FALSE },
+	{ 4, 'n', "Numbers", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle left line numbers"),
+		"numbers linenumbers gutter lineno toggle", NULL, LINE_NUMBERS, FALSE },
 #endif
-	{ 4, 's', "SoftWrp", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle soft line wrapping"), NULL, SOFTWRAP, FALSE },
+	{ 4, 's', "SoftWrp", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle soft line wrapping"),
+		"softwrap wrap lines toggle view", NULL, SOFTWRAP, FALSE },
 #ifdef ENABLE_WRAPPING
-	{ 4, 'h', "HardWrp", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle hard wrapping (break long lines)"), NULL, BREAK_LONG_LINES, FALSE },
+	{ 4, 'h', "HardWrp", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle hard wrapping of long lines"),
+		"hardwrap break long lines toggle", NULL, BREAK_LONG_LINES, FALSE },
 #endif
-	{ 4, 't', "TabsSpc", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle tabs-to-spaces conversion"), NULL, TABS_TO_SPACES, FALSE },
-	{ 4, 'i', "AutoInd", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle auto-indent"), NULL, AUTOINDENT, FALSE },
-	{ 4, 'w', "Space", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle whitespace display"), NULL, WHITESPACE_DISPLAY, FALSE },
+	{ 4, 't', "TabsSpc", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle converting tabs to spaces"),
+		"tabstospaces expandtab spaces tab toggle", NULL, TABS_TO_SPACES, FALSE },
+	{ 4, 'i', "AutoInd", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle automatic indentation"),
+		"autoindent indent newline toggle", NULL, AUTOINDENT, FALSE },
+	{ 4, 'w', "Space", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle whitespace character display"),
+		"whitespace spaces tabs dots toggle", NULL, WHITESPACE_DISPLAY, FALSE },
 #ifdef ENABLE_COLOR
-	{ 4, 'c', "Color", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle syntax color highlighting"), NULL, NO_SYNTAX, FALSE },
+	{ 4, 'c', "Color", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle syntax highlighting"),
+		"color syntax highlight theme toggle", NULL, NO_SYNTAX, FALSE },
 #endif
 #ifdef ENABLE_MOUSE
-	{ 4, 'm', "Mouse", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle mouse support"), NULL, USE_MOUSE, FALSE },
+	{ 4, 'm', "Mouse", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle mouse support"),
+		"mouse click scroll support toggle", NULL, USE_MOUSE, FALSE },
 #endif
-	{ 4, 'p', "PosShow", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle constant cursor position display"), NULL, CONSTANT_SHOW, FALSE },
-	{ 4, 'k', "CutEOL", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle cut-from-cursor-to-EOL"), NULL, CUT_FROM_CURSOR, FALSE },
-	{ 4, 'b', "BotBars", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle bottom shortcut bars"), NULL, NO_HELP, FALSE },
-	{ 4, 'z', "ZeroUI", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle hidden interface (Zero mode)"), NULL, ZERO, FALSE },
-	{ 4, 'o', "SmrtHom", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle smart Home key"), NULL, SMART_HOME, FALSE },
+	{ 4, 'p', "PosShow", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle constant cursor position bar"),
+		"constantshow cursor position status toggle", NULL, CONSTANT_SHOW, FALSE },
+	{ 4, 'k', "CutEOL", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle cut-from-cursor to line end"),
+		"cut line eol k toggle", NULL, CUT_FROM_CURSOR, FALSE },
+	{ 4, 'b', "BotBars", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle bottom shortcut help bars"),
+		"bottom bars nohelp chrome toggle", NULL, NO_HELP, FALSE },
+	{ 4, 'z', "ZeroUI", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle minimal barless interface"),
+		"zero barless fullscreen minimal ui toggle", NULL, ZERO, FALSE },
+	{ 4, 'o', "SmrtHom", N_("Page 4 (Esc 4 + key): Toggles"), N_("Toggle smart Home key behavior"),
+		"smarthome home indent key toggle", NULL, SMART_HOME, FALSE },
 #endif
 };
 
@@ -736,7 +808,7 @@ const cmdentry *get_command_table(size_t *count)
 	return command_table;
 }
 
-/* Draw the clean command bar on row 0 with a plain right arrow (no background). */
+/* Draw the clean command bar on row 0 with an accented right arrow (no background). */
 static void draw_command_page(int page, const char *notice)
 {
 	const char *arrow = using_utf8 ? "\xE2\x86\x92 " : "> ";
@@ -745,7 +817,9 @@ static void draw_command_page(int page, const char *notice)
 	wattrset(footwin, A_NORMAL);
 	blank_statusbar();
 	wmove(footwin, 0, 0);
+	wattron(footwin, interface_color_pair[ACCENT_COLOR]);
 	waddstr(footwin, arrow);
+	wattroff(footwin, interface_color_pair[ACCENT_COLOR]);
 
 	if (page > 0) {
 		wprintw(footwin, "%d ", page);

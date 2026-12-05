@@ -299,6 +299,7 @@ typedef struct cmdentry {
 	const char *short_label;
 	const char *category;
 	const char *description;
+	const char *keywords;
 	void (*func)(void);
 	int toggle;
 	bool restricted_forbidden;
@@ -329,6 +330,7 @@ typedef enum {
 /* The elements of the interface that can be colored differently. */
 enum {
 	TITLE_BAR = 0,
+	ACCENT_COLOR,
 	LINE_NUMBER,
 	GUIDE_STRIPE,
 	SIDE_ARROW,

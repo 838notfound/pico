@@ -183,10 +183,13 @@ void help_init(void)
 		htx[2] = NULL;
 #endif
 	} else {
-		htx[0] = N_("pico Help\n\n "
-				"pico runs in full-screen barless mode by default.  Configure options "
-				"such as left line numbers in ~/.config/pico/pico.conf "
-				"(e.g. 'linenumbers = true' or 'set linenumbers').\n\n ");
+		htx[0] = N_("pico Legacy Help Guide\n\n "
+				"pico runs in full-screen barless mode by default.  Syntax "
+				"highlighting loads automatically from /usr/share/nano/*.nanorc.\n\n "
+				"Configure options in ~/.config/pico/pico.conf, e.g.:\n "
+				"  accent = cyan         (accent color for line numbers & Esc arrow)\n "
+				"  linenumbers = true    (show line numbers at left; off by default)\n "
+				"  tabsize = 4           (spaces per tab)\n\n ");
 		htx[1] = N_("Direct shortcuts ('^' = Ctrl, 'M-' = Alt, 'Sh-' = Shift) are "
 				"reserved for core actions and essential text editing and "
 				"navigation (arrows, Home/End, PgUp/PgDn, Backspace/Delete, "
@@ -367,14 +370,13 @@ void wrap_help_text_into_buffer(void)
 	openfile->edittop = openfile->current;
 }
 
-/* Assemble a help text, display it, and allow scrolling through it. */
-void show_help(void)
+/* Assemble the full legacy help guide text, display it inside pico,
+ * and allow scrolling and searching through it. */
+static void show_legacy_help(int target_menu, bool return_to_table)
 {
 	int kbinput = ERR;
 	functionptrtype function;
-		/* The function of the key the user typed in. */
-	int oldmenu = currmenu;
-		/* The menu we were called from. */
+	int caller_menu = currmenu;
 #ifdef ENABLE_LINENUMBERS
 	int was_margin = margin;
 #endif
@@ -386,16 +388,12 @@ void show_help(void)
 	char *was_syntax = syntaxstr;
 #endif
 	char *saved_answer = (answer) ? copy_of(answer) : NULL;
-		/* The current answer when the user invokes help at the prompt. */
 	unsigned stash[sizeof(flags) / sizeof(flags[0])];
-		/* A storage place for the current flag settings. */
 	linestruct *line;
 	int length;
 
-	/* Save the settings of all flags. */
 	memcpy(stash, flags, sizeof(flags));
 
-	/* Ensure that the help screen's shortcut list can be displayed. */
 	if (ISSET(NO_HELP) || ISSET(ZERO)) {
 		UNSET(NO_HELP);
 		UNSET(ZERO);
@@ -403,11 +401,9 @@ void show_help(void)
 	} else
 		blank_statusbar();
 
-	/* When searching, do it forward, case insensitive, and without regexes. */
 	UNSET(BACKWARDS_SEARCH);
 	UNSET(CASE_SENSITIVE);
 	UNSET(USE_REGEXP);
-
 	UNSET(WHITESPACE_DISPLAY);
 
 #ifdef ENABLE_LINENUMBERS
@@ -423,7 +419,8 @@ void show_help(void)
 #endif
 	curs_set(0);
 
-	/* Compose the help text from all the relevant pieces. */
+	/* Temporarily generate legacy guide for the target menu (typically MMAIN). */
+	currmenu = target_menu;
 	help_init();
 
 	inhelp = TRUE;
@@ -432,13 +429,10 @@ void show_help(void)
 
 	bottombars(MHELP);
 
-	/* Extract the title from the head of the help text. */
 	length = break_line(help_text, HIGHEST_POSITIVE, TRUE);
 	title = measured_copy(help_text, length);
-
 	titlebar(title);
 
-	/* Skip over the title to point at the start of the body text. */
 	start_of_body = help_text + length;
 	while (*start_of_body == '\n')
 		start_of_body++;
@@ -450,9 +444,7 @@ void show_help(void)
 		lastmessage = VACUUM;
 		focusing = TRUE;
 
-		/* Show the cursor when we searched and found something. */
 		kbinput = get_kbinput(midwin, didfind == 1 || ISSET(SHOW_CURSOR));
-
 		didfind = 0;
 
 #ifndef PICO_TINY
@@ -475,6 +467,9 @@ void show_help(void)
 					function == do_findprevious || function == do_findnext) {
 			function();
 			bottombars(MHELP);
+		} else if (kbinput == '/') {
+			do_search_forward();
+			bottombars(MHELP);
 #ifdef ENABLE_PICORC
 		} else if (function == (functionptrtype)implant) {
 			implant(first_sc_for(MHELP, function)->expansion);
@@ -490,11 +485,12 @@ void show_help(void)
 				;
 			statusline(AHEM, _("Paste is ignored"));
 		} else if (kbinput == THE_WINDOW_RESIZED) {
-			;  /* Nothing to do. */
+			;
 #endif
 		} else if (function == full_refresh) {
 			full_refresh();
-		} else if (function == do_exit) {
+		} else if (function == do_exit || kbinput == COMMAND_KEY ||
+					kbinput == 'q' || kbinput == 'Q') {
 			break;
 		} else
 			unbound_key(kbinput);
@@ -503,18 +499,14 @@ void show_help(void)
 
 		location = 0;
 		line = openfile->filetop;
-
-		/* Count how far (in bytes) edittop is into the file. */
 		while (line != openfile->edittop) {
 			location += strlen(line->data);
 			line = line->next;
 		}
 	}
 
-	/* Discard the help-text buffer. */
 	close_buffer();
 
-	/* Restore the settings of all flags. */
 	memcpy(flags, stash, sizeof(flags));
 
 #ifdef ENABLE_LINENUMBERS
@@ -535,6 +527,7 @@ void show_help(void)
 	free(answer);
 	answer = saved_answer;
 	free(help_text);
+	help_text = NULL;
 	inhelp = FALSE;
 
 	curs_set(0);
@@ -544,6 +537,482 @@ void show_help(void)
 	else
 		blank_statusbar();
 
+	bottombars(caller_menu);
+
+	if (!return_to_table) {
+#ifdef ENABLE_BROWSER
+		if (caller_menu & (MBROWSER|MGOTODIR|MWHEREISFILE))
+			browser_refresh();
+		else
+#endif
+		{
+			titlebar(NULL);
+			edit_refresh();
+		}
+	}
+}
+
+typedef struct helprow {
+	const char *shortcut;
+	const char *name;
+	const char *description;
+	const char *keywords;
+	void (*func)(void);
+	int toggle;
+	bool is_guide;
+	bool restricted_forbidden;
+} helprow;
+
+/* Return TRUE when every whitespace-separated token in query matches at least one
+ * searchable column/keyword of row (case-insensitive). */
+static bool helprow_matches(const helprow *row, const char *query)
+{
+	char buf[128];
+	char *p = buf;
+
+	if (query == NULL || *query == '\0')
+		return TRUE;
+
+	snprintf(buf, sizeof(buf), "%s", query);
+
+	while (*p) {
+		while (*p && (*p == ' ' || *p == '\t'))
+			p++;
+		if (*p == '\0')
+			break;
+
+		char *tok = p;
+		while (*p && *p != ' ' && *p != '\t')
+			p++;
+		if (*p)
+			*p++ = '\0';
+
+		if (mbstrcasestr(row->shortcut, tok) == NULL &&
+					mbstrcasestr(_(row->name), tok) == NULL &&
+					mbstrcasestr(_(row->description), tok) == NULL &&
+					mbstrcasestr(row->keywords, tok) == NULL)
+			return FALSE;
+	}
+
+	return TRUE;
+}
+
+/* Draw the searchable help command table into midwin. */
+static void draw_help_table(const helprow *all_rows, const size_t *filtered,
+				size_t matched, size_t total, size_t selected, size_t top_idx,
+				const char *query, bool searching, int *cur_row, int *cur_col)
+{
+	int max_rows = (editwinrows > 0) ? editwinrows : LINES;
+	int key_w = (COLS < 50) ? 13 : 17;
+	int name_w = (COLS < 50) ? 8 : 10;
+	int desc_start = 2 + key_w + 1 + name_w + 1;
+	int desc_w = (COLS > desc_start + 1) ? (COLS - desc_start - 1) : 0;
+
+	werase(midwin);
+
+	/* Row 0: Title bar & quick actions (accent foreground only, no fill). */
+	wmove(midwin, 0, 0);
+	wattron(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+	waddnstr(midwin, " pico Help", actual_x(" pico Help", COLS - 1));
+	wattroff(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+
+	if (COLS > 36) {
+		const char *items[][2] = {
+			{ "g", " Legacy Guide (pico)" },
+			{ "/", " Search" },
+			{ "Enter", " Run" },
+			{ "Esc/q", " Close" },
+		};
+		int x = 11;
+
+		waddstr(midwin, "  ");
+		x += 2;
+		for (size_t i = 0; i < 4; i++) {
+			int klen = (int)strlen(items[i][0]) + 2;
+			int tlen = (int)strlen(items[i][1]);
+			if (x + klen + tlen + 2 >= COLS)
+				break;
+			wattron(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+			wprintw(midwin, "[%s]", items[i][0]);
+			wattroff(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+			waddstr(midwin, items[i][1]);
+			x += klen + tlen;
+			if (i + 1 < 4 && x + 2 < COLS) {
+				waddstr(midwin, "  ");
+				x += 2;
+			}
+		}
+	}
+
+	/* Row 1: Search bar and match counter. */
+	if (max_rows > 1) {
+		char countbuf[32];
+		snprintf(countbuf, sizeof(countbuf), "%zu/%zu", matched, total);
+		int countlen = (int)strlen(countbuf);
+		int limit = (COLS > countlen + 4) ? (COLS - countlen - 2) : COLS - 1;
+
+		wmove(midwin, 1, 0);
+		if (searching) {
+			wattron(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+			waddstr(midwin, " / ");
+			wattroff(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+			int avail = (limit > 3) ? (limit - 3) : 0;
+			int qbytes = actual_x(query, avail);
+			waddnstr(midwin, query, qbytes);
+			*cur_row = 1;
+			*cur_col = 3 + wideness(query, (size_t)qbytes);
+			if (*cur_col >= COLS)
+				*cur_col = COLS - 1;
+		} else if (*query != '\0') {
+			wattron(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+			waddstr(midwin, " Filter: ");
+			wattroff(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+			int avail = (limit > 9) ? (limit - 9) : 0;
+			int qbytes = actual_x(query, avail);
+			waddnstr(midwin, query, qbytes);
+			int used = 9 + wideness(query, (size_t)qbytes);
+			if (used + 22 < limit)
+				waddstr(midwin, "  (/ edit, Esc clear)");
+			*cur_row = 1;
+			*cur_col = 0;
+		} else {
+			const char *hint = _(" Press / to search (e.g. exit, save, line)  |  g for Legacy Guide");
+			waddnstr(midwin, hint, actual_x(hint, limit));
+			*cur_row = 1;
+			*cur_col = 0;
+		}
+
+		if (COLS > countlen + 4) {
+			wattron(midwin, interface_color_pair[ACCENT_COLOR]);
+			mvwaddstr(midwin, 1, COLS - countlen - 1, countbuf);
+			wattroff(midwin, interface_color_pair[ACCENT_COLOR]);
+		}
+	}
+
+	/* Row 2: Column headers. */
+	if (max_rows > 2) {
+		wmove(midwin, 2, 0);
+		wattron(midwin, A_BOLD);
+		waddstr(midwin, "  ");
+		wprintw(midwin, "%-*s %-*s ", key_w, _("Shortcut"), name_w, _("Command"));
+		if (desc_w > 0)
+			waddnstr(midwin, _("Description"), actual_x(_("Description"), desc_w));
+		wattroff(midwin, A_BOLD);
+	}
+
+	/* Row 3: Horizontal separator. */
+	if (max_rows > 3) {
+		const char *rule = using_utf8 ? "\xE2\x94\x80" : "-";
+		wmove(midwin, 3, 0);
+		wattron(midwin, interface_color_pair[ACCENT_COLOR]);
+		for (int c = 0; c < COLS; c++)
+			waddstr(midwin, rule);
+		wattroff(midwin, interface_color_pair[ACCENT_COLOR]);
+	}
+
+	/* Rows 4+: Table body. */
+	if (max_rows > 4) {
+		if (matched == 0) {
+			const char *empty_msg = _("  No matching commands. Press Esc to clear filter or Backspace to edit.");
+			mvwaddnstr(midwin, 4, 0, empty_msg, actual_x(empty_msg, COLS - 1));
+		} else {
+			int vis_rows = max_rows - 4;
+			const char *cursor_sym = using_utf8 ? "\xE2\x96\xb8 " : "> ";
+
+			for (int v = 0; v < vis_rows && (top_idx + (size_t)v) < matched; v++) {
+				size_t pos = top_idx + (size_t)v;
+				const helprow *item = &all_rows[filtered[pos]];
+				bool active = (pos == selected);
+				int r = 4 + v;
+
+				wmove(midwin, r, 0);
+				if (active) {
+					wattron(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+					waddstr(midwin, cursor_sym);
+				} else {
+					waddstr(midwin, "  ");
+					wattron(midwin, interface_color_pair[ACCENT_COLOR]);
+				}
+
+				int skbytes = actual_x(item->shortcut, key_w);
+				waddnstr(midwin, item->shortcut, skbytes);
+				for (int pad = wideness(item->shortcut, (size_t)skbytes); pad < key_w + 1; pad++)
+					waddch(midwin, ' ');
+
+				if (active)
+					wattroff(midwin, interface_color_pair[ACCENT_COLOR] | A_BOLD);
+				else
+					wattroff(midwin, interface_color_pair[ACCENT_COLOR]);
+
+				if (active)
+					wattron(midwin, A_BOLD);
+
+				const char *nm = _(item->name);
+				int nmbytes = actual_x(nm, name_w);
+				waddnstr(midwin, nm, nmbytes);
+				for (int pad = wideness(nm, (size_t)nmbytes); pad < name_w + 1; pad++)
+					waddch(midwin, ' ');
+
+				if (desc_w > 0) {
+					const char *desc = _(item->description);
+					waddnstr(midwin, desc, actual_x(desc, desc_w));
+				}
+
+				if (active)
+					wattroff(midwin, A_BOLD);
+			}
+		}
+	}
+
+	if (searching)
+		wmove(midwin, *cur_row, *cur_col);
+
+	wrefresh(midwin);
+}
+
+/* Open the new searchable Help command table UI. */
+static void show_help_table(void)
+{
+	enum { MAX_HELP_ROWS = 128 };
+	helprow rows[MAX_HELP_ROWS];
+	char esc_keys[MAX_HELP_ROWS][16];
+	size_t total = 0;
+
+	/* First item near the start of the table: open the legacy guide in pico. */
+	rows[total++] = (helprow){
+		"g", N_("Guide"),
+		N_("Open legacy help guide (full manual & all keyboard shortcuts) in pico"),
+		"guide legacy help manual doc full shortcuts keyboard remaining pico",
+		NULL, 0, TRUE, FALSE
+	};
+
+	/* Core shortcuts (kept concise; remaining editing/nav shortcuts live in Legacy Guide). */
+	rows[total++] = (helprow){
+		"Ctrl+X / Esc q", N_("Quit"),
+		N_("Quit pico or close the current buffer"),
+		"quit exit close leave bye end terminate abort ctrl-x q",
+		do_exit, 0, FALSE, FALSE
+	};
+	rows[total++] = (helprow){
+		"Ctrl+O / Esc w", N_("Write"),
+		N_("Write out buffer to file (Save As / prompt)"),
+		"write writeout save saveas export file disk ctrl-o w",
+		do_writeout, 0, FALSE, FALSE
+	};
+#ifndef PICO_TINY
+	rows[total++] = (helprow){
+		"Ctrl+C / Esc c", N_("Copy"),
+		N_("Copy line or marked selection to system clipboard"),
+		"copy yank clipboard duplicate clone selection ctrl-c c",
+		copy_text, 0, FALSE, FALSE
+	};
+#endif
+	rows[total++] = (helprow){
+		"Ctrl+V / Esc v", N_("Paste"),
+		N_("Paste text from system clipboard"),
+		"paste insert yank clipboard put ctrl-v v",
+		paste_text, 0, FALSE, FALSE
+	};
+#ifndef PICO_TINY
+	rows[total++] = (helprow){
+		"Ctrl+Z / Esc u", N_("Undo"),
+		N_("Undo the last editing change"),
+		"undo revert back cancel edit history ctrl-z u",
+		do_undo, 0, FALSE, FALSE
+	};
+	rows[total++] = (helprow){
+		"Ctrl+Y / Esc y", N_("Redo"),
+		N_("Redo the last undone editing change"),
+		"redo repeat forward history ctrl-y y",
+		do_redo, 0, FALSE, FALSE
+	};
+#endif
+	rows[total++] = (helprow){
+		"Ctrl+G / Esc ?", N_("Help"),
+		N_("Open this searchable command help table"),
+		"help commands manual search reference docs ctrl-g",
+		do_help, 0, FALSE, FALSE
+	};
+	rows[total++] = (helprow){
+		"Esc", N_("Command"),
+		N_("Open bottom command bar (Esc + key, or 1-4 for sub-pages)"),
+		"escape command menu prompt bar arrow page",
+		do_command_menu, 0, FALSE, FALSE
+	};
+
+	/* Populate all remaining Escape commands from the unified command table. */
+	size_t cmd_count = 0;
+	const cmdentry *cmds = get_command_table(&cmd_count);
+	for (size_t i = 0; i < cmd_count && total < MAX_HELP_ROWS; i++) {
+		if (cmds[i].page == 0 && strchr("?qwcvuy", cmds[i].key) != NULL)
+			continue;
+
+		if (cmds[i].page == 0)
+			snprintf(esc_keys[total], sizeof(esc_keys[total]), "Esc %c", cmds[i].key);
+		else
+			snprintf(esc_keys[total], sizeof(esc_keys[total]), "Esc %d %c", cmds[i].page, cmds[i].key);
+
+		rows[total] = (helprow){
+			esc_keys[total],
+			cmds[i].short_label,
+			cmds[i].description,
+			cmds[i].keywords,
+			cmds[i].func,
+			cmds[i].toggle,
+			FALSE,
+			cmds[i].restricted_forbidden
+		};
+		total++;
+	}
+
+	size_t *filtered = nmalloc(total * sizeof(size_t));
+	char query[128] = "";
+	size_t qlen = 0;
+	size_t matched = 0;
+	size_t selected = 0;
+	size_t top_idx = 0;
+	bool searching = FALSE;
+	int oldmenu = currmenu;
+	helprow pending = {0};
+	bool have_pending = FALSE;
+
+	lastmessage = VACUUM;
+	if (ISSET(ZERO) || LINES == 1)
+		blank_statusbar();
+
+	currmenu = MHELP;
+
+	while (TRUE) {
+		matched = 0;
+		for (size_t i = 0; i < total; i++)
+			if (helprow_matches(&rows[i], query))
+				filtered[matched++] = i;
+
+		if (matched == 0) {
+			selected = 0;
+			top_idx = 0;
+		} else {
+			if (selected >= matched)
+				selected = matched - 1;
+			size_t vis_rows = (editwinrows > 4) ? (size_t)(editwinrows - 4) : 1;
+			if (selected < top_idx)
+				top_idx = selected;
+			else if (selected >= top_idx + vis_rows)
+				top_idx = selected - vis_rows + 1;
+		}
+
+		int cur_row = 1, cur_col = 0;
+		draw_help_table(rows, filtered, matched, total, selected, top_idx,
+					query, searching, &cur_row, &cur_col);
+
+		int kbinput = get_kbinput(midwin, searching ? VISIBLE : BLIND);
+
+#ifndef PICO_TINY
+		if (kbinput == THE_WINDOW_RESIZED)
+			continue;
+		if (kbinput == START_OF_PASTE) {
+			while (get_kbinput(midwin, BLIND) != END_OF_PASTE)
+				;
+			continue;
+		}
+#endif
+
+		/* Ctrl+X or Ctrl+C closes the help table from either browse or search mode. */
+		if (kbinput == 0x18 || kbinput == 0x03)
+			break;
+
+		if (searching) {
+			if (kbinput == COMMAND_KEY) {
+				if (qlen > 0) {
+					qlen = 0;
+					query[0] = '\0';
+					selected = 0;
+					top_idx = 0;
+				}
+				searching = FALSE;
+			} else if (kbinput == '\r' || kbinput == '\n' || kbinput == KEY_ENTER) {
+				searching = FALSE;
+			} else if (kbinput == KEY_BACKSPACE || kbinput == '\b' || kbinput == DEL_CODE) {
+				if (qlen > 0) {
+					qlen--;
+					while (qlen > 0 && (query[qlen] & 0xC0) == 0x80)
+						qlen--;
+					query[qlen] = '\0';
+					selected = 0;
+					top_idx = 0;
+				}
+			} else if (kbinput == 0x15) {  /* Ctrl+U clears filter text. */
+				qlen = 0;
+				query[0] = '\0';
+				selected = 0;
+				top_idx = 0;
+			} else if (kbinput == KEY_UP) {
+				if (selected > 0)
+					selected--;
+			} else if (kbinput == KEY_DOWN) {
+				if (selected + 1 < matched)
+					selected++;
+			} else if (!meta_key && 0x20 <= kbinput && kbinput <= 0x7E) {
+				if (qlen + 1 < sizeof(query)) {
+					query[qlen++] = (char)kbinput;
+					query[qlen] = '\0';
+					selected = 0;
+					top_idx = 0;
+				}
+			}
+			continue;
+		}
+
+		if (kbinput == '/' || kbinput == 0x06) {
+			searching = TRUE;
+		} else if (kbinput == 'g' || kbinput == 'G') {
+			show_legacy_help(oldmenu, TRUE);
+			currmenu = MHELP;
+		} else if (kbinput == COMMAND_KEY) {
+			if (qlen > 0) {
+				qlen = 0;
+				query[0] = '\0';
+				selected = 0;
+				top_idx = 0;
+			} else
+				break;
+		} else if (kbinput == 'q' || kbinput == 'Q') {
+			break;
+		} else if (kbinput == KEY_UP || kbinput == 'k') {
+			if (selected > 0)
+				selected--;
+		} else if (kbinput == KEY_DOWN || kbinput == 'j') {
+			if (selected + 1 < matched)
+				selected++;
+		} else if (kbinput == KEY_PPAGE) {
+			size_t step = (editwinrows > 5) ? (size_t)(editwinrows - 5) : 1;
+			selected = (selected > step) ? (selected - step) : 0;
+		} else if (kbinput == KEY_NPAGE) {
+			size_t step = (editwinrows > 5) ? (size_t)(editwinrows - 5) : 1;
+			if (matched > 0)
+				selected = (selected + step < matched) ? (selected + step) : (matched - 1);
+		} else if (kbinput == KEY_HOME) {
+			selected = 0;
+		} else if (kbinput == KEY_END) {
+			if (matched > 0)
+				selected = matched - 1;
+		} else if ((kbinput == '\r' || kbinput == '\n' || kbinput == KEY_ENTER) && matched > 0) {
+			const helprow *chosen = &rows[filtered[selected]];
+			if (chosen->is_guide) {
+				show_legacy_help(oldmenu, TRUE);
+				currmenu = MHELP;
+			} else if (chosen->func != do_help) {
+				pending = *chosen;
+				have_pending = TRUE;
+				break;
+			}
+		}
+	}
+
+	free(filtered);
+	curs_set(0);
+
+	currmenu = oldmenu;
 	bottombars(oldmenu);
 
 #ifdef ENABLE_BROWSER
@@ -554,6 +1023,32 @@ void show_help(void)
 	{
 		titlebar(NULL);
 		edit_refresh();
+		if (ISSET(ZERO) || LINES == 1) {
+			wredrawln(midwin, editwinrows - 1, 1);
+			wnoutrefresh(midwin);
+		}
+	}
+
+	if (have_pending) {
+		if (ISSET(RESTRICTED) && pending.restricted_forbidden) {
+			statusline(AHEM, _("Command disabled in restricted mode"));
+			return;
+		}
+#ifndef PICO_TINY
+		if (pending.toggle != 0) {
+			toggle_this(pending.toggle);
+			if (pending.toggle == CUT_FROM_CURSOR)
+				keep_cutbuffer = FALSE;
+			return;
+		}
+#endif
+		if (pending.func != NULL) {
+			if (ISSET(VIEW_MODE) && changes_something(pending.func)) {
+				print_view_warning();
+				return;
+			}
+			pending.func();
+		}
 	}
 }
 
@@ -563,7 +1058,10 @@ void show_help(void)
 void do_help(void)
 {
 #ifdef ENABLE_HELP
-	show_help();
+	if (currmenu == MMAIN)
+		show_help_table();
+	else
+		show_legacy_help(currmenu, FALSE);
 #else
 	if (currmenu & (MMAIN|MBROWSER))
 		statusbar(_("^F = Ctrl+F    M-F = Alt+F"));
