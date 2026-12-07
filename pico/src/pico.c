@@ -651,7 +651,7 @@ void usage(void)
  * information, and the configuration options this pico was compiled with. */
 void version(void)
 {
-	printf(" pico, version 0.3.2\n");
+	printf(" pico, version 0.3.3\n");
 #ifndef PICO_TINY
 	/* TRANSLATORS: The %s is the year of the latest release. */
 	printf(_(" (C) %s the Free Software Foundation and various contributors\n"), "2026");

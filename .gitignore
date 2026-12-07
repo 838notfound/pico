@@ -7,6 +7,7 @@
 *.tar.xz
 *.pkg.tar*
 *.src.tar*
+*.rpm
 *.log
 
 # Editor, backup, swap, and crash-save files

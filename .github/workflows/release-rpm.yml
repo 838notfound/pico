@@ -1,0 +1,53 @@
+name: Build Fedora RPM
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-rpm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build RPM in Fedora container
+        run: |
+          mkdir -p out
+          VERSION=$(awk '/^Version:/ {print $2; exit}' pico-editor.spec)
+          export VERSION
+          git archive --format=tar.gz --prefix="pico-${VERSION}/" HEAD > "out/pico-editor-${VERSION}.tar.gz"
+
+          docker run --rm \
+            -e VERSION \
+            -v "$PWD:/work" \
+            -w /work \
+            fedora:latest \
+            bash -euo pipefail -c '
+              dnf install -y rpm-build rpmdevtools \
+                autoconf automake file-devel gcc groff libX11-devel \
+                make ncurses-devel pkgconf-pkg-config texinfo wayland-devel zlib-devel
+              rpmdev-setuptree
+              cp "out/pico-editor-${VERSION}.tar.gz" "$HOME/rpmbuild/SOURCES/"
+              cp pico-editor.spec "$HOME/rpmbuild/SPECS/"
+              rpmbuild -bb "$HOME/rpmbuild/SPECS/pico-editor.spec"
+              cp "$HOME/rpmbuild/RPMS/x86_64/pico-editor-"*.rpm /work/out/
+            '
+          ls -lh out/*.rpm
+
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fedora-rpm
+          path: out/*.rpm
+
+      - name: Attach RPM to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.rpm

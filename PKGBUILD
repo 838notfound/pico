@@ -1,6 +1,6 @@
 # Maintainer: Parth <838notfound at gmail dot com>
 pkgname=pico-editor
-pkgver=0.3.2
+pkgver=0.3.3
 pkgrel=1
 pkgdesc="Lightweight Pico editor clone with syntax highlighting, accent color config, and searchable command help"
 arch=('x86_64')
@@ -18,7 +18,7 @@ replaces=('pico')
 options=('!debug')
 backup=('etc/picorc')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('b2fd1647fda8479f3263bd57e602026d4730c53522f9360e868aa1cf3364334b')
 
 prepare() {
 	cd "$srcdir/pico-$pkgver/pico"
