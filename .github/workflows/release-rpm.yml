@@ -17,9 +17,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build RPM in Fedora container
+        id: build
         run: |
           mkdir -p out
           VERSION=$(awk '/^Version:/ {print $2; exit}' pico-editor.spec)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           export VERSION
           git archive --format=tar.gz --prefix="pico-${VERSION}/" HEAD > "out/pico-editor-${VERSION}.tar.gz"
 
@@ -46,8 +48,9 @@ jobs:
           name: fedora-rpm
           path: out/*.rpm
 
-      - name: Attach RPM to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Create or update GitHub Release with RPM
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.build.outputs.version) }}
+          generate_release_notes: true
           files: out/*.rpm
