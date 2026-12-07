@@ -1,6 +1,6 @@
 AUTOMAKE_OPTIONS = foreign no-dependencies
 
-SUBDIRS = doc lib m4 src
+SUBDIRS = doc m4 src
 
 ACLOCAL_AMFLAGS = -I m4
 

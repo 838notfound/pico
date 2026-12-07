@@ -27,20 +27,10 @@ dnl Make sure the ONCE macros are available.
 
 AC_PREREQ([2.69])
 
-dnl Lie about gnulib features we don't use to speed up & shrink down.
-
-gl_cv_func_printf_directive_n=yes
-gl_cv_func_printf_infinite_long_double=yes
-gl_cv_func_printf_long_double=yes
-gl_cv_func_snprintf_directive_n=yes
-gl_cv_glob_lists_symlinks=yes
-
 dnl Checks for programs.
 
 AC_USE_SYSTEM_EXTENSIONS
 AC_PROG_CC
-gl_EARLY
-gl_INIT
 AC_PROG_LN_S
 AC_SEARCH_LIBS([strerror], [cposix])
 AC_SYS_LARGEFILE
@@ -513,10 +503,6 @@ AC_CACHE_CHECK([for enhanced regular expression flag], pico_cv_flag_reg_enhanced
 												   ]])],
 								  [pico_cv_flag_reg_enhanced=yes],
 								  [pico_cv_flag_reg_enhanced=no])])
-dnl The bundled gnulib regex module doesn't support REG_ENHANCED.
-if test "$ac_use_included_regex" = "yes"; then
-	pico_cv_flag_reg_enhanced="no"
-fi
 if test "$pico_cv_flag_reg_enhanced" = "yes"; then
 	pico_reg_extended="REG_EXTENDED | REG_ENHANCED"
 else
@@ -526,7 +512,7 @@ fi
 AC_DEFINE_UNQUOTED(PICO_REG_EXTENDED, $pico_reg_extended,
 				   [Flag(s) to use to get the full range of extended regular expressions])
 
-if test x$color_support = xyes; then
+AS_IF([test "x$color_support" = "xyes"], [
 	AC_MSG_CHECKING([whether _XOPEN_SOURCE_EXTENDED is needed])
 	AC_RUN_IFELSE([AC_LANG_SOURCE([[
 #include <curses.h>
@@ -535,8 +521,8 @@ int main(void)
 	int testcolor = COLOR_WHITE;
 	return 0;
 }]])],
-	AC_MSG_RESULT(no),
-	AC_RUN_IFELSE([AC_LANG_SOURCE([[
+	[AC_MSG_RESULT(no)],
+	[AC_RUN_IFELSE([AC_LANG_SOURCE([[
 #ifndef _XOPEN_SOURCE_EXTENDED
 #define _XOPEN_SOURCE_EXTENDED 1
 #endif
@@ -546,16 +532,18 @@ int main(void)
 	int testcolor = COLOR_WHITE;
 	return 0;
 }]])],
-	AC_DEFINE(NEED_XOPEN_SOURCE_EXTENDED, 1, [Define this if you need the _XOPEN_SOURCE_EXTENDED macro for color support.])
-	AC_MSG_RESULT(yes),
-	AC_MSG_RESULT(not sure)
+	[AC_DEFINE(NEED_XOPEN_SOURCE_EXTENDED, 1, [Define this if you need the _XOPEN_SOURCE_EXTENDED macro for color support.])
+	AC_MSG_RESULT(yes)],
+	[AC_MSG_RESULT(not sure)
 	AC_MSG_WARN([
   *** Couldn't successfully compile basic color test with or without
   *** _XOPEN_SOURCE_EXTENDED.  This build may not compile.  Consider
-  *** configuring with --disable-color or installing ncurses.])),
-	AC_MSG_WARN([
-  *** Can't check need for _XOPEN_SOURCE_EXTENDED when cross-compiling.]))
-fi
+  *** configuring with --disable-color or installing ncurses.])],
+	[AC_MSG_WARN([
+  *** Can't check need for _XOPEN_SOURCE_EXTENDED when cross-compiling.])])],
+	[AC_MSG_WARN([
+  *** Can't check need for _XOPEN_SOURCE_EXTENDED when cross-compiling.])])
+])
 
 AS_IF([test "x$enable_libmagic" != "xno"], [
 	AC_CHECK_HEADERS([magic.h])
@@ -588,7 +576,6 @@ AC_CONFIG_FILES([
 Makefile
 doc/Makefile
 doc/sample.picorc
-lib/Makefile
 m4/Makefile
 src/Makefile
 ])
