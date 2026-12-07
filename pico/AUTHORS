@@ -1,6 +1,6 @@
-This file lists people who have made significant contributions to the
-nano editor.  Please see the ChangeLog for specific changes by author.
-----------------------------------------------------------------------
+This file lists people who made significant contributions to upstream GNU nano,
+on which pico is based.
+---------------------------------------------------------------------------
 
 Chris Allegretta <chrisa@asty.org>
 	* Original program author and long-time maintainer.

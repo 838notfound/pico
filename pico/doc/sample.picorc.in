@@ -1,22 +1,16 @@
-## Sample initialization file for GNU pico.
+## Sample initialization file for pico (picorc / pico.conf).
 ##
-## For the options that take parameters, the default value is shown.
-## Other options are unset by default.  To make sure that an option
-## is disabled, you can use "unset <option>".
+## Both 'set/unset <option>' and '<option> = <value>' syntax are supported.
+## For options that take parameters, the default value is shown.
+## Boolean options are unset by default, except 'zero' and 'nohelp'
+## (which are enabled by default in pico).
 ##
 ## Characters that are special in a shell should not be escaped here.
 ## Inside string parameters, quotes should not be escaped -- the last
 ## double quote on the line will be seen as the closing quote.
 
-## If you want ^F, ^B, M-F and M-B to do what they did before version 8.0:
-# bind ^F forward main
-# bind ^B back main
-# bind M-F formatter main
-# bind M-B linter main
-
-## Make M-< and M-> switch between buffers, as they did before version 9.0:
-# bind M-< prevbuf main
-# bind M-> nextbuf main
+## Accent color for line numbers, the Escape arrow, and help highlights.
+# set accent cyan
 
 ## Make 'nextword' (Ctrl+Right) and 'chopwordright' (Ctrl+Delete)
 ## stop at word ends instead of at beginnings.
@@ -106,14 +100,14 @@
 ## (two clicks), and execute shortcuts (by clicking in the help lines).
 # set mouse
 
-## With ^R, insert a file into a separate buffer by default.
+## When reading in a file (Esc r), insert it into a separate buffer by default.
 # set newbuffer
 
 ## Don't convert files from DOS format.
 # set noconvert
 
-## Don't display the helpful shortcut lists at the bottom of the screen.
-# set nohelp
+## Display the shortcut help lines at the bottom of the screen (hidden by default).
+# unset nohelp
 
 ## Don't automatically add a newline when a file does not end with one.
 # set nonewlines
@@ -201,8 +195,8 @@
 ## Let an unmodified Backspace or Delete erase the marked region.
 # set zap
 
-## Hide the bars plus help lines and use the whole terminal as edit area.
-# set zero
+## Show the top/bottom bars instead of the default barless full-screen interface.
+# unset zero
 
 
 ## Paint the interface elements of pico.  These are examples; there are
@@ -236,6 +230,8 @@
 
 
 ## === Syntax coloring ===
+## pico loads /usr/share/nano/*.nanorc (falling back to @PKGDATADIR@/*.picorc)
+## automatically on startup unless --rcfile is used.
 ## For all details, see 'man picorc', section SYNTAX HIGHLIGHTING.
 
 ## To include most of the existing syntax definitions, you can do:
@@ -258,7 +254,7 @@
 ## === Key bindings ===
 ## For all details, see 'man picorc', section REBINDING KEYS.
 
-## If you want to suspend pico with one keystroke (instead of with ^T^Z):
+## If you want to suspend pico with one keystroke (instead of Esc 2 z):
 # bind ^Z suspend main
 
 ## The <Ctrl+Delete> keystroke deletes the word to the right of the cursor.
@@ -270,28 +266,13 @@
 ## <Ctrl+Backspace> delete the word to the left of the cursor with:
 # bind ^H chopwordleft main
 
-## For a more mnemonic Comment keystroke (overriding Cut-from-cursor):
-# bind M-K comment main
-
-## If you want ^L to just refresh the screen and not center the cursor:
+## If you want ^L to refresh the screen:
 # bind ^L refresh main
-
-## When you sometimes type M-J instead of M-K, or M-T instead of M-R:
-# unbind M-J main
-# unbind M-T main
-## (Those functions are still accessible through ^T^J and ^T^V.)
 
 ## For quickly uppercasing or lowercasing the word that the cursor is on.
 ## (These effectively select a word and pipe it through a sed command.)
 # bind Sh-M-U "{nextword}{mark}{prevword}{execute}| sed 's/.*/\U&/' {enter}" main
 # bind Sh-M-L "{nextword}{mark}{prevword}{execute}| sed 's/.*/\L&/' {enter}" main
-
-## Two ways of copying a marked region to the system clipboard:
-# bind Sh-M-C "{execute}| xsel -ib {enter}{undo}" main
-# bind Sh-M-P "{execute}| xclip -select clipboard 1>&- 2>&- {enter}{undo}" main
-
-## For copying text to the local clipboard via OSC 52 (if terminal supports it):
-# bind M-* "{execute}|| printf "\033]52;c;%s\007" "$(base64 | tr -d '\n')" {enter}{undo}" main
 
 ## For normalizing Unicode to precomposed characters:
 # bind Sh-M-N "{execute}| uconv -x nfc {enter}" main

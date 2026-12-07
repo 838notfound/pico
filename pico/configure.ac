@@ -46,11 +46,8 @@ AC_SEARCH_LIBS([strerror], [cposix])
 AC_SYS_LARGEFILE
 PKG_PROG_PKG_CONFIG
 
-dnl Internationalization macros.
-
-AM_GNU_GETTEXT_VERSION([0.21])
-AM_GNU_GETTEXT([external], [need-ngettext])
-AM_CONDITIONAL(USE_NLS, test x$USE_NLS = xyes)
+dnl Internationalization macros disabled (English-only build; no po/).
+AM_CONDITIONAL(USE_NLS, false)
 
 dnl Data location.
 
@@ -77,11 +74,6 @@ if test x$from_git = xyes; then
   *** The pkg.m4 macros are missing.
   *** The pkg-config package needs to be installed when building from git.
   *** After fixing this problem, rerun ./autogen.sh.])
-	fi
-	if test "$ac_cv_path_MSGFMT" = ":"; then
-		AC_MSG_ERROR([
-  *** The msgfmt program is missing.
-  *** The gettext package needs to be installed when building from git.])
 	fi
 fi
 
@@ -598,9 +590,7 @@ doc/Makefile
 doc/sample.picorc
 lib/Makefile
 m4/Makefile
-po/Makefile.in
 src/Makefile
-syntax/Makefile
 ])
 
 AC_OUTPUT

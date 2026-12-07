@@ -16,76 +16,52 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH PICORC 5 "October 2026" "GNU pico 9.3"
+.TH PICORC 5 "December 2026" "pico"
 
 .SH NAME
-picorc \- GNU pico's configuration file
+picorc \- pico's configuration file
 
 .SH DESCRIPTION
-The \fIpicorc\fR files contain the default settings for \fBpico\fR,
-a small and friendly text editor.  During startup, if \fB\-\-\%rcfile\fR
-is not given, \fBpico\fR reads two files: first the system-wide settings,
-from \fI/etc/\:picorc\fR (the exact path might be different on your system),
-and then the user-specific settings, either from \fI\[ti]/.picorc\fR or from
-\fI\%$XDG_CONFIG_HOME/\:pico/\:picorc\fR or from \fI\[ti]\%/.config/\:pico/\:picorc\fR,
-whichever is encountered first.  If \fB\-\-\%rcfile\fR is given,
-\fBpico\fR reads just the specified settings file.
-
-.SH NOTICES
-Since version 9.0, all lines are scrolled horizontally together
-(when the cursor approaches the edge), by just the amount needed,
-instead of scrolling only the current line by a large step.
-If you prefer the old behavior, you can use \fB\-\-\%solo\fR on the
-command line or \fBset \%solosidescroll\fR in your \fIpicorc\fR.
-.sp
-Also since version 9.0, keystrokes \fBM\-<\fR and \fBM\->\fR have
-been reassigned to the \fB\%scrollleft\fR and \fB\%scrollright\fR functions.
-If you want those keystrokes to do what they did before version 9.0,
-add these two lines at the end of your \fIpicorc\fR file:
-.sp
-.RS 4
-.B bind M\-< prevbuf main
-.br
-.B bind M\-> nextbuf main
-.RE
-.sp
-Since version 8.0, to be newcomer friendly, \fB^F\fR starts a forward search,
-\fB^B\fR starts a backward search, \fBM\-F\fR searches the next occurrence
-forward, and \fBM\-B\fR searches the next occurrence backward.  If you want
-those keystrokes to do what they did before version 8.0, add the following
-four lines at the end of your \fIpicorc\fR file:
-.sp
-.RS 4
-.B bind ^F forward main
-.br
-.B bind ^B back main
-.br
-.B bind M\-F formatter main
-.br
-.B bind M\-B linter main
-.RE
-.sp
+The \fIpico.conf\fR and \fIpicorc\fR files contain the settings for \fBpico\fR,
+a lightweight terminal text editor.  During startup, if \fB\-\-\%rcfile\fR
+is not given, \fBpico\fR loads syntax definitions from
+\fI/usr/share/nano/*.nanorc\fR and \fI/usr/share/nano/extra/*.nanorc\fR
+(falling back to \fI/usr/share/pico/*.picorc\fR when none are found),
+then reads system-wide settings from \fI/etc/pico.conf\fR or \fI/etc/picorc\fR,
+and then the first user configuration found among
+\fI\%$XDG_CONFIG_HOME/\:pico/\:pico.conf\fR, \fI\%\[ti]/.config/\:pico/\:pico.conf\fR,
+\fI\%\[ti]/.picorc\fR, \fI\%$XDG_CONFIG_HOME/\:pico/\:picorc\fR, or
+\fI\%\[ti]/.config/\:pico/\:picorc\fR.  If no user configuration exists,
+\fBpico\fR creates a starter \fI\[ti]/.config/pico/pico.conf\fR automatically.
+If \fB\-\-\%rcfile\fR is given, \fBpico\fR reads just the specified file.
 
 .SH OPTIONS
-The configuration file accepts a series of \fBset\fR and \fB\%unset\fR
-commands, which can be used to configure \fBpico\fR on startup without using
-command-line options.  Additionally, there are some commands to define
-syntax highlighting and to rebind keys \[em] see the two separate sections
-on those.  \fBpico\fR reads one command per line.
-All commands and keywords should be written in lowercase.
+The configuration file accepts \fBset\fR and \fB\%unset\fR commands as well
+as \fBoption = value\fR assignments (for example, \fBlinenumbers = true\fR,
+\fBzero = false\fR, \fBtabsize = 4\fR, or \fBaccent = cyan\fR), which can
+be used to configure \fBpico\fR on startup without command-line options.
+Additionally, there are commands to define syntax highlighting and to rebind
+keys \[em] see the two separate sections on those.  \fBpico\fR reads one
+command per line.  All commands and keywords should be written in lowercase.
 .sp
-Options in \fIpicorc\fR files take precedence over \fBpico\fR's defaults, and
-command-line options override \fIpicorc\fR settings.  Also, options that
-do not take an argument are unset by default.  So using the \fB\%unset\fR
-command is only needed when wanting to override a setting of the system's
-\fIpicorc\fR file in your own \fIpicorc\fR.  Options that take an
-argument cannot be unset.
+Options in configuration files take precedence over \fBpico\fR's defaults, and
+command-line options override configuration file settings.  Boolean options
+are unset by default except for \fBzero\fR and \fBnohelp\fR, which are
+enabled by default in \fBpico\fR (use \fBzero = false\fR or \fBunset zero\fR
+to restore the bars).  Options that take an argument cannot be unset.
 .sp
-Quotes inside the \fI\%characters\fR  parameters below should not be escaped.
+Quotes inside the \fI\%characters\fR parameters below should not be escaped.
 The last double quote on the line will be seen as the closing quote.
 .sp
 The supported commands and arguments are:
 .TP 3
+.B set accent \fR[\fBbold,\fR][\fBitalic,\fR]\fIfgcolor\fR[\fB,\fIbgcolor\fR]
+.TQ
+.B set accentcolor \fR[\fBbold,\fR][\fBitalic,\fR]\fIfgcolor\fR[\fB,\fIbgcolor\fR]
+Use this color for the Escape command bar arrow, line numbers (when
+\fBnumbercolor\fR is not set), and help-viewer highlights.
+See \fBset \%titlecolor\fR for valid color names.
+.TP
 .B set afterends
 Make Ctrl+Right and Ctrl+Delete stop at word ends instead of beginnings.
 .TP
@@ -158,7 +134,7 @@ Constantly report the cursor position on the status bar.
 This overrides the option \fB\%quickblank\fR.
 .TP
 .B set cutfromcursor
-Let \fB^K\fR cut from the cursor to end-of-line,
+Let the \fBcut\fR command (\fBEsc x\fR) cut from the cursor to end-of-line,
 instead of cutting the whole line.
 .TP
 .B set emptyline
@@ -269,7 +245,7 @@ Under X, text can still be selected through dragging by holding down
 the Shift key.)
 .TP
 .B set newbuffer
-When reading in a file with \fB^R\fR, put it in a new buffer by default.
+When reading in a file (\fBEsc r\fR), put it in a new buffer by default.
 (The old form of this option, \fBset \%multibuffer\fR, is deprecated.)
 .TP
 .B set noconvert
@@ -277,6 +253,7 @@ Don't convert files from DOS format.
 .TP
 .B set nohelp
 Don't display the two help lines at the bottom of the screen.
+(Enabled by default in \fBpico\fR; use \fBunset nohelp\fR or \fBnohelp = false\fR to show them.)
 .TP
 .B set nonewlines
 Don't automatically add a newline when a text does not end with one.
@@ -375,9 +352,6 @@ the screen's edge, by using also \fBset \%atblanks\fR.)
 When the cursor approaches the right edge of the edit window, scroll only the
 current line sideways by a large amount, instead of scrolling all visible lines
 sideways by just the amount needed to keep the cursor in view.
-This latter whole-window smooth sideways scrolling is the new default behavior.
-The single-line jerky sideways scrolling enabled by this option was the old
-behavior \[em] the only behavior that \fBpico\fR knew.
 .TP
 .B set speller """\fIprogram\fR [\fIargument \fR...]\fB"""
 Use the given \fIprogram\fR to do spell checking and correcting, instead of
@@ -471,10 +445,12 @@ Let an unmodified Backspace or Delete erase the marked region
 .B set zero
 Hide all elements of the interface (title bar, status bar, and help lines)
 and use all rows of the terminal for showing the contents of the buffer.
+This is enabled by default in \fBpico\fR; use \fBunset zero\fR or
+\fBzero = false\fR to disable it.
 The status bar appears only when there is a significant message,
 and disappears after 1.5 seconds or upon the next keystroke.
-With \fBM\-Z\fR the title bar plus status bar can be toggled.
-With \fBM\-X\fR the help lines.
+With \fBEsc 4 z\fR the title bar plus status bar can be toggled.
+With \fBEsc 4 b\fR the help lines.
 
 .SH SYNTAX HIGHLIGHTING
 Coloring the different syntactic elements of a file
@@ -740,7 +716,7 @@ current cursor position.
 .TP
 .B zap
 Throws away the current line (or the marked region).
-(This function is bound by default to <Meta+Delete>.)
+(Accessible via \fBEsc z\fR.)
 .TP
 .B chopwordleft
 Deletes from the cursor position to the beginning of the preceding word.
@@ -830,26 +806,19 @@ Goes one line down (in the editor or browser).
 .TP
 .B scrollleft
 Scrolls the viewport a tabsize to the left, when possible.
-(This function is bound by default to \fBM\-<\fR.)
 .TP
 .B scrollright
 Scrolls the viewport a tabsize to the right.  When needed to keep
 the cursor visible, it is moved to a longer line in the viewport.
 If there is no sufficiently longer line, no scroll is made.
-(This function is bound by default to \fBM\->\fR.)
 .TP
 .B scrollup
 Scrolls the viewport up one row (meaning that the text slides down)
 while keeping the cursor in the same text position, if possible.
-(This function is bound by default to \fBM\-Up\fR.
-If \fBM\-Up\fR does nothing on your Linux console, see the FAQ:
-.UR https://pico\-editor.org/dist/latest/faq.html#4.1
-.UE .)
 .TP
 .B scrolldown
 Scrolls the viewport down one row (meaning that the text slides up)
 while keeping the cursor in the same text position, if possible.
-(This function is bound by default to \fBM\-Down\fR.)
 .TP
 .B center
 Scrolls the line with the cursor to the middle of the viewport.
@@ -1132,33 +1101,36 @@ for \fB\%unbind\fR it means all menus where the specified \fIkey\fR exists.
 .RE
 
 .SH EXAMPLES
-To make \fBCtrl+Z\fR suspend pico:
+To enable line numbers, set an accent color, and restore the top/bottom bars
+in \fIpico.conf\fR:
+.sp
+.RS
+.B accent = cyan
+.br
+.B linenumbers = true
+.br
+.B zero = false
+.RE
+.sp
+To make \fBCtrl+Z\fR suspend pico (instead of undo):
 .sp
 .RS
 .B bind ^Z suspend main
 .RE
 .sp
-To make \fBShift+Alt+C\fR copy the marked region to the system's clipboard:
-.sp
-.RS
-.B bind Sh\-M\-C """{execute}| xsel \-ib {enter}{undo}""" main
-.RE
-.sp
 
 .SH FILES
 .TP
-.I /etc/picorc
+.IR /etc/pico.conf " or " /etc/picorc
 System-wide configuration file.
 .TP
-.IR \[ti]/.picorc " or " $XDG_CONFIG_HOME/pico/picorc " or " \[ti]/.config/pico/picorc
-Per-user configuration file.
+.IR $XDG_CONFIG_HOME/pico/pico.conf " or " \[ti]/.config/pico/pico.conf " or " \[ti]/.picorc
+Per-user configuration file (also checks \fI$XDG_CONFIG_HOME/pico/picorc\fR
+and \fI\[ti]/.config/pico/picorc\fR).
 .TP
-.I /usr/share/pico/*
-Syntax definitions for the syntax coloring of common file types
-(and for less common file types in the \fI\%extra/\fR subdirectory).
+.IR /usr/share/nano/*.nanorc " or " /usr/share/pico/*
+Syntax definitions for common file types (plus \fIextra/\fR subdirectories).
 
 .SH SEE ALSO
-.BR pico (1)
-.TP
-.I https://pico\-editor.org/cheatsheet.html
-An overview of the default key bindings.
+.BR pico (1),
+.BR rpico (1)

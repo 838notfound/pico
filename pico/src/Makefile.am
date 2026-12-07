@@ -1,4 +1,4 @@
-AM_CPPFLAGS = -DLOCALEDIR=\"$(localedir)\" -DSYSCONFDIR=\"$(sysconfdir)\" \
+AM_CPPFLAGS = -DSYSCONFDIR=\"$(sysconfdir)\" \
 	-I$(top_builddir)/lib -I$(top_srcdir)/lib
 
 CLEANFILES = revision.h
@@ -47,7 +47,7 @@ if USE_WAYLAND_CLIPBOARD
 pico_SOURCES += wlr-data-control-client-protocol.h wlr-data-control-protocol.c
 endif
 
-pico_LDADD = $(top_builddir)/lib/libgnu.a @LIBINTL@ \
+pico_LDADD = $(top_builddir)/lib/libgnu.a \
 		$(GETRANDOM_LIB) $(CLOCK_TIME_LIB) $(LIBTHREAD)
 
 install-exec-hook:
