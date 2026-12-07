@@ -28,7 +28,6 @@ core
 *.a
 .deps/
 .libs/
-Makefile
 Makefile.in
 
 /pico/src/pico
